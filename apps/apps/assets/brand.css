@@ -1,0 +1,35 @@
+/* Disposabl App Studio — Web Polish Stylesheet (P11 Carbon · Hot Red + F8 Sora/Hanken/Martian) */
+
+/* Gradient-clipped hero accent word (native hosts fall back to accent.primary) */
+[data-testid="hero-accent-word"] {
+  background: linear-gradient(105deg, #ff4526 0%, #ff7a45 48%, #5c94ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Subtle architectural grain on atmospheric sections */
+[data-testid="hero-section"]::after,
+[data-testid="cta-section"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.85) 0.5px, transparent 0.5px);
+  background-size: 3px 3px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-testid^="bento-tile-"]:hover,
+  [data-testid^="plan-card-"]:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

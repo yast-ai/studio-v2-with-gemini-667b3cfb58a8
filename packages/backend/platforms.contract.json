@@ -1,0 +1,823 @@
+{
+  "version": 1,
+  "operations": {
+    "billing/index:status": {
+      "kind": "action",
+      "readOnly": true,
+      "args": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "credits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "managedOnWeb": {
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "off",
+              "test",
+              "live"
+            ]
+          },
+          "monthlyActive": {
+            "type": "boolean"
+          },
+          "monthlyAmount": {
+            "type": "number"
+          },
+          "monthlyCredits": {
+            "type": "number"
+          },
+          "planId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topupAmount": {
+            "type": "number"
+          },
+          "topupCredits": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "credits",
+          "currency",
+          "managedOnWeb",
+          "mode",
+          "monthlyActive",
+          "monthlyAmount",
+          "monthlyCredits",
+          "planId",
+          "topupAmount",
+          "topupCredits"
+        ],
+        "type": "object"
+      }
+    },
+    "studio:createApp": {
+      "kind": "mutation",
+      "readOnly": false,
+      "args": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "website",
+              "app",
+              "agent",
+              "game"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "plan": {
+            "enum": [
+              "lite",
+              "factory"
+            ]
+          },
+          "region": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "plan"
+        ],
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "dailyUsers": {
+            "type": "number"
+          },
+          "id": {
+            "description": "ID of a document in \"studioApps\"",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "website",
+              "app",
+              "agent",
+              "game"
+            ]
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "monthlyCostUsd": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "openIssues": {
+            "type": "number"
+          },
+          "p50LatencyMs": {
+            "type": "number"
+          },
+          "patchesShipped": {
+            "type": "number"
+          },
+          "plan": {
+            "enum": [
+              "lite",
+              "factory"
+            ]
+          },
+          "platforms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "region": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "live",
+              "queued",
+              "building",
+              "deploying",
+              "healing",
+              "failed"
+            ]
+          },
+          "updatedAt": {
+            "type": "number"
+          },
+          "uptimePct": {
+            "type": "number"
+          },
+          "url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dailyUsers",
+          "id",
+          "kind",
+          "lastError",
+          "monthlyCostUsd",
+          "name",
+          "openIssues",
+          "p50LatencyMs",
+          "patchesShipped",
+          "plan",
+          "platforms",
+          "region",
+          "slug",
+          "status",
+          "updatedAt",
+          "uptimePct",
+          "url",
+          "version"
+        ],
+        "type": "object"
+      }
+    },
+    "studio:deleteApp": {
+      "kind": "mutation",
+      "readOnly": false,
+      "args": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted",
+          "slug"
+        ],
+        "type": "object"
+      }
+    },
+    "studio:deployApp": {
+      "kind": "mutation",
+      "readOnly": false,
+      "args": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "appId": {
+            "description": "ID of a document in \"studioApps\"",
+            "type": "string"
+          },
+          "appSlug": {
+            "type": "string"
+          },
+          "commitSha": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "id": {
+            "description": "ID of a document in \"deployments\"",
+            "type": "string"
+          },
+          "logs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stage": {
+            "enum": [
+              "queued",
+              "building",
+              "deploying",
+              "live",
+              "failed",
+              "rolled_back"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "targetsCount": {
+            "type": "number"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "appId",
+          "appSlug",
+          "commitSha",
+          "createdAt",
+          "durationMs",
+          "id",
+          "logs",
+          "stage",
+          "summary",
+          "targetsCount",
+          "version"
+        ],
+        "type": "object"
+      }
+    },
+    "studio:listWorkspace": {
+      "kind": "query",
+      "readOnly": true,
+      "args": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "apps": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "dailyUsers": {
+                  "type": "number"
+                },
+                "id": {
+                  "description": "ID of a document in \"studioApps\"",
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "website",
+                    "app",
+                    "agent",
+                    "game"
+                  ]
+                },
+                "lastError": {
+                  "type": "string"
+                },
+                "monthlyCostUsd": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "openIssues": {
+                  "type": "number"
+                },
+                "p50LatencyMs": {
+                  "type": "number"
+                },
+                "patchesShipped": {
+                  "type": "number"
+                },
+                "plan": {
+                  "enum": [
+                    "lite",
+                    "factory"
+                  ]
+                },
+                "platforms": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "region": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "live",
+                    "queued",
+                    "building",
+                    "deploying",
+                    "healing",
+                    "failed"
+                  ]
+                },
+                "updatedAt": {
+                  "type": "number"
+                },
+                "uptimePct": {
+                  "type": "number"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "dailyUsers",
+                "id",
+                "kind",
+                "lastError",
+                "monthlyCostUsd",
+                "name",
+                "openIssues",
+                "p50LatencyMs",
+                "patchesShipped",
+                "plan",
+                "platforms",
+                "region",
+                "slug",
+                "status",
+                "updatedAt",
+                "uptimePct",
+                "url",
+                "version"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "deployments": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "appId": {
+                  "description": "ID of a document in \"studioApps\"",
+                  "type": "string"
+                },
+                "appSlug": {
+                  "type": "string"
+                },
+                "commitSha": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "number"
+                },
+                "durationMs": {
+                  "type": "number"
+                },
+                "id": {
+                  "description": "ID of a document in \"deployments\"",
+                  "type": "string"
+                },
+                "logs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "stage": {
+                  "enum": [
+                    "queued",
+                    "building",
+                    "deploying",
+                    "live",
+                    "failed",
+                    "rolled_back"
+                  ]
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "targetsCount": {
+                  "type": "number"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "appId",
+                "appSlug",
+                "commitSha",
+                "createdAt",
+                "durationMs",
+                "id",
+                "logs",
+                "stage",
+                "summary",
+                "targetsCount",
+                "version"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "factoryRuns": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "appId": {
+                  "description": "ID of a document in \"studioApps\"",
+                  "type": "string"
+                },
+                "appSlug": {
+                  "type": "string"
+                },
+                "category": {
+                  "enum": [
+                    "bug_fix",
+                    "security_patch",
+                    "behavior_opt"
+                  ]
+                },
+                "createdAt": {
+                  "type": "number"
+                },
+                "diffSummary": {
+                  "type": "string"
+                },
+                "filesChanged": {
+                  "type": "number"
+                },
+                "id": {
+                  "description": "ID of a document in \"factoryRuns\"",
+                  "type": "string"
+                },
+                "impactMetric": {
+                  "type": "string"
+                },
+                "logs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "status": {
+                  "enum": [
+                    "queued",
+                    "analyzing",
+                    "patching",
+                    "verifying",
+                    "shipped",
+                    "failed"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "triggerSignal": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "appId",
+                "appSlug",
+                "category",
+                "createdAt",
+                "diffSummary",
+                "filesChanged",
+                "id",
+                "impactMetric",
+                "logs",
+                "status",
+                "title",
+                "triggerSignal"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "seeded": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "apps",
+          "deployments",
+          "factoryRuns",
+          "seeded"
+        ],
+        "type": "object"
+      }
+    },
+    "studio:resetWorkspace": {
+      "kind": "mutation",
+      "readOnly": false,
+      "args": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "reset": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "count",
+          "reset"
+        ],
+        "type": "object"
+      }
+    },
+    "studio:rollbackApp": {
+      "kind": "mutation",
+      "readOnly": false,
+      "args": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "appId": {
+            "description": "ID of a document in \"studioApps\"",
+            "type": "string"
+          },
+          "appSlug": {
+            "type": "string"
+          },
+          "commitSha": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "id": {
+            "description": "ID of a document in \"deployments\"",
+            "type": "string"
+          },
+          "logs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stage": {
+            "enum": [
+              "queued",
+              "building",
+              "deploying",
+              "live",
+              "failed",
+              "rolled_back"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "targetsCount": {
+            "type": "number"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "appId",
+          "appSlug",
+          "commitSha",
+          "createdAt",
+          "durationMs",
+          "id",
+          "logs",
+          "stage",
+          "summary",
+          "targetsCount",
+          "version"
+        ],
+        "type": "object"
+      }
+    },
+    "studio:runFactory": {
+      "kind": "mutation",
+      "readOnly": false,
+      "args": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "bug_fix",
+              "security_patch",
+              "behavior_opt"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "slug"
+        ],
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "appId": {
+            "description": "ID of a document in \"studioApps\"",
+            "type": "string"
+          },
+          "appSlug": {
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "bug_fix",
+              "security_patch",
+              "behavior_opt"
+            ]
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "diffSummary": {
+            "type": "string"
+          },
+          "filesChanged": {
+            "type": "number"
+          },
+          "id": {
+            "description": "ID of a document in \"factoryRuns\"",
+            "type": "string"
+          },
+          "impactMetric": {
+            "type": "string"
+          },
+          "logs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "analyzing",
+              "patching",
+              "verifying",
+              "shipped",
+              "failed"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "triggerSignal": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "appId",
+          "appSlug",
+          "category",
+          "createdAt",
+          "diffSummary",
+          "filesChanged",
+          "id",
+          "impactMetric",
+          "logs",
+          "status",
+          "title",
+          "triggerSignal"
+        ],
+        "type": "object"
+      }
+    },
+    "studio:seedWorkspace": {
+      "kind": "mutation",
+      "readOnly": false,
+      "args": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "seeded": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "count",
+          "seeded"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

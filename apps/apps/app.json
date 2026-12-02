@@ -1,0 +1,121 @@
+{
+  "$schema": ".exact/checkout/scripts/app.schema.json",
+  "name": "Disposabl Studio (With Skills v2 - Gemini)",
+  "short_name": "Disposabl Studio",
+  "id": "dev.disposabl.app.astudiov2withgeminic065b2b3",
+  "start_url": "/",
+  "display": "standalone",
+  "env": [
+    "CONVEX_ORIGIN",
+    "CONVEX_SITE_ORIGIN"
+  ],
+  "app": {
+    "id": "dev.disposabl.app.astudiov2withgeminic065b2b3",
+    "name": "Disposabl Studio (With Skills v2 - Gemini)",
+    "origin": "https://studio-v2-with-gemini.disposabl.xyz"
+  },
+  "variants": {
+    "preview": {
+      "idSuffix": ".preview",
+      "name": "Disposabl Studio Preview"
+    }
+  },
+  "host": {
+    "web": {
+      "head": [
+        {
+          "link": {
+            "rel": "stylesheet",
+            "href": "/assets/brand.css"
+          }
+        },
+        {
+          "script": {
+            "src": "/assets/platform-web.js?v=2",
+            "defer": true
+          }
+        },
+        {
+          "script": {
+            "type": "application/ld+json",
+            "text": {
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              "name": "Disposabl App Studio",
+              "url": "https://studio-v2-with-gemini.disposabl.xyz/",
+              "logo": "https://studio-v2-with-gemini.disposabl.xyz/assets/icon.png"
+            }
+          }
+        },
+        {
+          "script": {
+            "type": "application/ld+json",
+            "text": {
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              "name": "Disposabl App Studio",
+              "applicationCategory": "DeveloperApplication",
+              "operatingSystem": "Web, iOS, Android, macOS, Linux, Windows",
+              "url": "https://studio-v2-with-gemini.disposabl.xyz/",
+              "offers": [
+                {
+                  "@type": "Offer",
+                  "name": "Lite",
+                  "price": "5",
+                  "priceCurrency": "USD"
+                },
+                {
+                  "@type": "Offer",
+                  "name": "Factory",
+                  "price": "99",
+                  "priceCurrency": "USD"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "android": {
+      "id": "dev.disposabl.app.astudiov2withgeminic065b2b3"
+    },
+    "ios": {
+      "minimumOS": "17.0",
+      "deviceFamily": [
+        "iphone",
+        "ipad"
+      ]
+    },
+    "macos": {
+      "minimumOS": "14.0",
+      "window": {
+        "width": 1240,
+        "height": 820
+      }
+    },
+    "linux": {},
+    "windows": {}
+  },
+  "deploy": {
+    "store": {
+      "web": "0",
+      "ios": "0",
+      "macos": "0",
+      "linux": "0",
+      "windows": "0"
+    }
+  },
+  "version": "0.1.0",
+  "icons": [
+    {
+      "src": "assets/icon.png",
+      "type": "image/png",
+      "sizes": "1024x1024",
+      "purpose": "any"
+    }
+  ],
+  "before_build": [
+    "bun",
+    "scripts/locales.mjs"
+  ]
+}

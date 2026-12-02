@@ -1,0 +1,428 @@
+// Disposabl App Studio — Shared brand system, fonts (F8), shapes, styles, and bespoke vector components.
+
+font "Sora"
+  600 = "assets/fonts/Sora-600.ttf"
+  700 = "assets/fonts/Sora-700.ttf"
+  800 = "assets/fonts/Sora-800.ttf"
+
+font "Hanken Grotesk"
+  400 = "assets/fonts/HankenGrotesk-400.ttf"
+  500 = "assets/fonts/HankenGrotesk-500.ttf"
+  600 = "assets/fonts/HankenGrotesk-600.ttf"
+
+font "Martian Mono"
+  400 = "assets/fonts/MartianMono-400.ttf"
+  500 = "assets/fonts/MartianMono-500.ttf"
+  700 = "assets/fonts/MartianMono-700.ttf"
+
+keyframes rise
+  from opacity=0 translate="0px 10px"
+
+keyframes leave
+  to opacity=0 scale=0.97 animation-timing-function="ease-in"
+
+keyframes signalPulse
+  50% opacity=0.35
+
+shape Language
+  resolvedLocale: string
+
+shape LanguageChoice
+  tag: string
+  label: string
+
+shape Languages
+  choices: LanguageChoice[]
+
+shape Ok
+  ok: bool
+
+shape AuthReply
+  signedIn: bool
+  name: string
+  google: bool
+  error: string
+
+shape ActionReply
+  error: string
+
+shape Billing
+  mode: string
+  web: bool
+  monthlyActive: bool
+  planId: option<string>
+  managedOnWeb: bool
+  credits: option<number>
+  monthlyAmount: number
+  monthlyCredits: number
+  topupAmount: number
+  topupCredits: number
+
+shape Checkout
+  url: string
+
+shape AppFeatures
+  ready: bool
+  authentication: bool
+  payments: bool
+  credentials: bool
+  consent: bool
+
+shape Consent
+  client: string
+  destination: string
+  userCode: string
+  scopes: string[]
+
+shape Connection
+  id: string
+  name: string
+  scopes: string[]
+
+shape Credentials
+  connections: Connection[]
+
+shape CredentialReply
+  key: string
+
+shape ViewportMetrics
+  width: number
+  height: number
+  horizontalViewportSegments: number
+  verticalViewportSegments: number
+  prefersReducedMotion: bool
+
+shape StudioApp
+  id: string
+  slug: string
+  name: string
+  kind: string
+  status: string
+  plan: string
+  platforms: string[]
+  region: string
+  url: string
+  version: string
+  p50LatencyMs: number
+  uptimePct: number
+  dailyUsers: number
+  openIssues: number
+  patchesShipped: number
+  monthlyCostUsd: number
+  lastError: string
+  updatedLabel: string
+
+shape DeploymentRecord
+  id: string
+  appSlug: string
+  version: string
+  stage: string
+  targetsCount: number
+  durationMs: number
+  commitSha: string
+  summary: string
+  logs: string[]
+  timeLabel: string
+
+shape FactoryRun
+  id: string
+  appSlug: string
+  category: string
+  status: string
+  title: string
+  triggerSignal: string
+  diffSummary: string
+  filesChanged: number
+  impactMetric: string
+  logs: string[]
+  timeLabel: string
+
+shape StudioWorkspace
+  apps: StudioApp[]
+  deployments: DeploymentRecord[]
+  factoryRuns: FactoryRun[]
+  error: string
+
+shape StudioMutationReply
+  ok: bool
+  slug: string
+  message: string
+
+fn scopeLabel(scope: string): string = (
+  scope == "read" ? t("studio.mcp.read") : scope == "write" ? t("studio.mcp.write") : scope
+)
+
+fn authErrorText(code: string): string = (
+  code == "session-check" ? t("studio.auth.error.sessionCheck") :
+  code == "session-update" ? t("studio.auth.error.sessionUpdate") :
+  code == "rate-limited" ? t("studio.auth.error.rateLimit") :
+  code == "invalid-credentials" ? t("studio.auth.error.credentials") :
+  code == "username-taken" ? t("studio.auth.error.usernameTaken") :
+  code == "password-short" ? t("studio.auth.passwordHint") :
+  code == "password-common" ? t("studio.auth.error.passwordCommon") :
+  code == "username-invalid" ? t("studio.auth.error.usernameInvalid") :
+  code == "password-invalid" ? t("studio.auth.error.passwordInvalid") :
+  code == "create-account" ? t("studio.auth.error.createAccount") :
+  code == "google-failed" ? t("studio.auth.error.googleFailed") :
+  code == "google-cancelled" ? t("studio.auth.error.googleCancelled") :
+  code == "google-cancelled-web" ? t("studio.auth.error.googleCancelledWeb") :
+  code == "google-incomplete" ? t("studio.auth.error.googleIncomplete") :
+  code == "sign-out" ? t("studio.auth.error.signOut") :
+  t("studio.auth.error.signIn")
+)
+
+fn statusText(status: string): string = (
+  status == "live" ? t("studio.status.live") :
+  status == "queued" ? t("studio.status.queued") :
+  status == "building" ? t("studio.status.building") :
+  status == "deploying" ? t("studio.status.deploying") :
+  status == "healing" ? t("studio.status.healing") :
+  status == "failed" ? t("studio.status.failed") :
+  status
+)
+
+fn statusColor(status: string): string = (
+  status == "live" or status == "shipped" ? "state.success" :
+  status == "failed" ? "state.danger" :
+  status == "healing" or status == "patching" or status == "verifying" ? "accent.primary" :
+  status == "deploying" or status == "building" or status == "analyzing" ? "accent.secondary" :
+  "state.warning"
+)
+
+fn kindLabel(kind: string): string = (
+  kind == "website" ? "Website" :
+  kind == "app" ? "Native App" :
+  kind == "agent" ? "AI Agent" :
+  kind == "game" ? "Game" :
+  kind
+)
+
+fn planLabel(plan: string): string = (
+  plan == "factory" ? "Factory · $99/mo" : "Lite · $5/mo"
+)
+
+fn categoryLabel(cat: string): string = (
+  cat == "bug_fix" ? "Bug Fix" :
+  cat == "security_patch" ? "Security CVE" :
+  "Behavior UX"
+)
+
+style GlassNav
+  position="sticky" top=0 z-index=30
+  background-color="surface.overlay"
+  backdrop-filter="blur(16px) saturate(1.35)"
+  border-bottom="1px solid border.subtle"
+
+style HeroAtmosphere
+  position="absolute" top=0 left=0 right=0 bottom=0
+  background-image="radial-gradient(54% 48% at 76% 18%, accent.glow 0%, transparent 72%), radial-gradient(46% 42% at 14% 78%, accent.cool-glow 0%, transparent 72%)"
+
+style CtaAtmosphere
+  position="absolute" top=0 left=0 right=0 bottom=0
+  background-image="radial-gradient(60% 70% at 24% 25%, accent.glow 0%, transparent 72%), radial-gradient(52% 65% at 82% 80%, accent.cool-glow 0%, transparent 74%)"
+
+style ArchAtmosphere
+  position="absolute" top=0 left=0 right=0 bottom=0
+  background-image="radial-gradient(48% 58% at 50% 45%, accent.cool-glow 0%, transparent 72%), radial-gradient(36% 42% at 85% 22%, accent.glow 0%, transparent 68%)"
+
+style GridPaper
+  position="absolute" top=0 left=0 right=0 bottom=0
+  background-image="repeating-linear-gradient(0deg, transparent 0 47px, border.subtle 47px 48px), repeating-linear-gradient(90deg, transparent 0 47px, border.subtle 47px 48px)"
+  mask-image="radial-gradient(74% 64% at 50% 34%, black 0%, transparent 100%)"
+
+style MockupFrame
+  position="relative"
+  border-radius=16
+  background-color="surface.raised"
+  border-width=1 border-style="solid" border-color="border.strong"
+  box-shadow="0 2px 8px shadow.ambient, 0 36px 88px -22px shadow.key"
+  transition="box-shadow 220ms ease"
+  :hover
+    box-shadow="0 4px 12px shadow.ambient, 0 44px 104px -20px accent.glow"
+
+style SurfaceCard
+  border-radius=14
+  background-color="surface.raised"
+  border-width=1 border-style="solid" border-color="border.subtle"
+  box-shadow="0 1px 4px shadow.ambient, 0 12px 28px -14px shadow.key"
+  transition="border-color 180ms ease, box-shadow 180ms ease"
+  :hover
+    border-color="border.strong"
+
+style FeaturedTierCard
+  border-radius=16
+  background-color="surface.raised"
+  border-width=1 border-style="solid" border-color="accent.primary"
+  box-shadow="0 4px 14px shadow.ambient, 0 28px 72px -18px accent.glow"
+
+style PrimaryButton
+  padding="11px 20px"
+  border-radius=10
+  background-color="accent.primary"
+  color="ink.on-accent"
+  font-family="Hanken Grotesk" font-weight=600 font-size=15
+  border-width=0
+  transition="opacity 140ms ease, scale 140ms ease"
+  :hover
+    opacity=0.92
+  :focus-visible
+    box-shadow="0 0 0 2px accent.secondary"
+
+style SecondaryButton
+  padding="11px 20px"
+  border-radius=10
+  background-color="surface.raised"
+  color="ink.primary"
+  font-family="Hanken Grotesk" font-weight=600 font-size=15
+  border-width=1 border-style="solid" border-color="border.strong"
+  transition="border-color 140ms ease"
+  :hover
+    border-color="accent.primary"
+  :focus-visible
+    box-shadow="0 0 0 2px accent.secondary"
+
+style MonoChip
+  padding="5px 12px"
+  border-radius=999
+  background-color="surface.raised"
+  border-width=1 border-style="solid" border-color="border.strong"
+  font-family="Martian Mono" font-size=11 font-weight=500 letter-spacing="0.06em"
+  color="ink.secondary"
+
+style TerminalPane
+  border-radius=12
+  background-color="panel.dark"
+  color="ink.on-panel"
+  border-width=1 border-style="solid" border-color="border.subtle"
+  padding=16
+
+style ChamferBeam
+  height=3
+  background-image="linear-gradient(90deg, accent.primary 0%, accent.secondary 65%, transparent 100%)"
+  clip-path="polygon(0 0, 100% 0, 96% 100%, 0 100%)"
+
+component StudioBrandMark
+  props
+    size: number
+  view
+    svg width=size height=size viewBox="0 0 64 64" aria-hidden="true"
+      polygon points="6,6 48,6 58,16 58,58 16,58 6,48" fill="panel.dark" stroke="border.strong" stroke-width=3
+      path d="M18 18 H38 L46 26 V46 H26 L18 38 Z" fill="none" stroke="accent.secondary" stroke-width=4 stroke-linejoin="miter"
+      polygon points="24,24 36,24 40,28 40,40 28,40 24,36" fill="accent.primary"
+      rect x=29 y=29 width=6 height=6 fill="panel.dark"
+
+component StatusBadge
+  props
+    status: string
+  view
+    row gap=6 align-items="center" padding="4px 10px" border-radius=999 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle"
+      svg width=10 height=10 viewBox="0 0 10 10" aria-hidden="true"
+        if status == "failed"
+          polygon points="5,1 9,9 1,9" fill="state.danger"
+        else if status == "healing" or status == "patching" or status == "verifying"
+          polygon points="5,0.5 9.5,5 5,9.5 0.5,5" fill="accent.primary"
+        else if status == "deploying" or status == "building" or status == "analyzing" or status == "queued"
+          rect x=1.5 y=1.5 width=7 height=7 rx=1.5 fill="accent.secondary"
+        else
+          circle cx=5 cy=5 r=4 fill="state.success"
+      text statusText(status) font-family="Martian Mono" font-size=11 font-weight=500 color=statusColor(status)
+
+component SparklineSvg
+  props
+    points: string
+    strokeColor: string
+    width: number
+    height: number
+  view
+    svg width=width height=height viewBox="0 0 96 28" aria-hidden="true"
+      defs
+        linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1"
+          stop offset="0%" stop-color=strokeColor stop-opacity=0.28
+          stop offset="100%" stop-color=strokeColor stop-opacity=0
+      polyline points=points fill="none" stroke=strokeColor stroke-width=2 stroke-linecap="round" stroke-linejoin="round"
+
+component StudioHeaderNav
+  props
+    activePath: string
+    signedIn: bool
+    accountName: string
+    narrow: bool
+  view
+    header appearance="none" class=GlassNav
+      row max-width=1280 margin-left="auto" margin-right="auto" padding=(narrow ? "12px 16px" : "14px 32px") align-items="center" justify-content="space-between" gap=16 flex-wrap="wrap"
+        link href=path("home") display="flex" align-items="center" gap=10 text-decoration="none" color="ink.primary" testId="nav-brand"
+          StudioBrandMark(size=30)
+          column gap=1
+            text t("studio.brand") font-family="Sora" font-weight=700 font-size=15 letter-spacing="-0.02em" color="ink.primary"
+            if not narrow
+              text t("studio.tagline") font-family="Martian Mono" font-size=10 color="ink.secondary"
+        if not narrow
+          nav aria-label="Primary navigation" display="flex" align-items="center" gap=22
+            link href=path("home") text-decoration="none" color=(activePath == "/" ? "ink.primary" : "ink.secondary") font-family="Hanken Grotesk" font-size=14 font-weight=500 testId="nav-product"
+              text t("studio.nav.product")
+            link href=path("pricing") text-decoration="none" color=(activePath == "/pricing" ? "ink.primary" : "ink.secondary") font-family="Hanken Grotesk" font-size=14 font-weight=500 testId="nav-pricing"
+              text t("studio.nav.pricing")
+            link href=path("docs") text-decoration="none" color=(activePath == "/docs" ? "ink.primary" : "ink.secondary") font-family="Hanken Grotesk" font-size=14 font-weight=500 testId="nav-docs"
+              text t("studio.nav.docs")
+            link href=path("changelog") text-decoration="none" color=(activePath == "/changelog" ? "ink.primary" : "ink.secondary") font-family="Hanken Grotesk" font-size=14 font-weight=500 testId="nav-changelog"
+              text t("studio.nav.changelog")
+        row gap=10 align-items="center"
+          if not narrow
+            link href=path("account") text-decoration="none" padding="8px 14px" border-radius=8 color="ink.secondary" font-family="Hanken Grotesk" font-size=14 font-weight=500 testId="nav-account"
+              text (signedIn and accountName != "" ? accountName : t("studio.auth.signIn"))
+          link href=path("studio") text-decoration="none" padding=(narrow ? "8px 14px" : "9px 18px") border-radius=9 background-color="accent.primary" color="ink.on-accent" font-family="Hanken Grotesk" font-size=14 font-weight=600 testId="nav-open-studio"
+            text t("studio.nav.openWorkspace")
+
+component StudioFooter
+  props
+    narrow: bool
+  view
+    footer border-top="1px solid border.subtle" background-color="surface.sunken"
+      column max-width=1280 margin-left="auto" margin-right="auto" padding=(narrow ? "40px 20px" : "56px 32px") gap=40
+        view display="grid" grid-template-columns=(narrow ? "1fr" : "1.5fr 1fr 1fr 1fr") gap=32
+          column gap=14 align-items="flex-start"
+            row gap=10 align-items="center"
+              StudioBrandMark(size=28)
+              text t("studio.brand") font-family="Sora" font-weight=700 font-size=16 color="ink.primary"
+            text "Build websites, native apps, AI agents, and games across 12 platforms with an always-on autonomous Factory agent." font-family="Hanken Grotesk" font-size=14 line-height=1.55 color="ink.secondary" max-width=320
+            row gap=8 align-items="center" padding="6px 12px" border-radius=999 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.subtle"
+              svg width=8 height=8 viewBox="0 0 8 8" aria-hidden="true"
+                circle cx=4 cy=4 r=4 fill="state.success"
+              text "All 12 build targets operational" font-family="Martian Mono" font-size=11 color="ink.secondary"
+          column gap=10
+            text "PRODUCT" font-family="Martian Mono" font-size=11 font-weight=700 letter-spacing="0.08em" color="ink.primary"
+            link href=path("studio") text-decoration="none" color="ink.secondary" font-size=14
+              text "App Studio Workspace"
+            link href=path("pricing") text-decoration="none" color="ink.secondary" font-size=14
+              text "Lite ($5/mo) & Factory ($99/mo)"
+            link href=path("compareVercel") text-decoration="none" color="ink.secondary" font-size=14
+              text "Studio vs Vercel"
+            link href=path("compareReplit") text-decoration="none" color="ink.secondary" font-size=14
+              text "Studio vs Replit"
+            link href=path("compareExpo") text-decoration="none" color="ink.secondary" font-size=14
+              text "Studio vs Expo EAS"
+          column gap=10
+            text "DEVELOPERS" font-family="Martian Mono" font-size=11 font-weight=700 letter-spacing="0.08em" color="ink.primary"
+            link href=path("docs") text-decoration="none" color="ink.secondary" font-size=14
+              text "Platform Docs & Parity"
+            link href=path("docsMcp") text-decoration="none" color="ink.secondary" font-size=14
+              text "MCP Server & Plugins"
+            link href=path("docsCli") text-decoration="none" color="ink.secondary" font-size=14
+              text "CLI & TypeScript SDK"
+            link href=path("docsIos") text-decoration="none" color="ink.secondary" font-size=14
+              text "iOS & iPhone Duo Guide"
+            link href=path("changelog") text-decoration="none" color="ink.secondary" font-size=14
+              text "Changelog"
+          column gap=10
+            text "WORKSPACE & ACCESS" font-family="Martian Mono" font-size=11 font-weight=700 letter-spacing="0.08em" color="ink.primary"
+            link href=path("account") text-decoration="none" color="ink.secondary" font-size=14
+              text "Account & Sign In"
+            link href=path("credentials") text-decoration="none" color="ink.secondary" font-size=14
+              text "API Keys & Agent Tokens"
+            link href=path("billing") text-decoration="none" color="ink.secondary" font-size=14
+              text "Billing & Subscriptions"
+            link href=path("llms") text-decoration="none" color="ink.secondary" font-size=14
+              text "llms.txt Index"
+        row justify-content="space-between" align-items="center" border-top="1px solid border.subtle" padding-top=20 gap=12 flex-wrap="wrap"
+          text "Disposabl App Studio · Powered by create-disposabl-app & Exact" font-family="Martian Mono" font-size=11 color="ink.secondary"
+          text "studio-v2-with-gemini.disposabl.xyz" font-family="Martian Mono" font-size=11 color="ink.secondary"

@@ -1,0 +1,466 @@
+// Disposabl App Studio — Root navigation, auth/session lifecycle, Convex + workspace state machine.
+use ConvexLive from "@exact/convex"
+use Language, Languages, AuthReply, ActionReply, AppFeatures, ViewportMetrics, StudioWorkspace, StudioMutationReply from "./shared.contract"
+use LandingPage from "./landing.contract"
+use StudioWorkspaceView from "./workspace.contract"
+use PricingPage, DocsPage, ComparePage, ChangelogPage, LlmsIndexPage, AccountConsole, StudioConsentView, StudioApiKeysView, StudioBillingView, NotFoundPage from "./pages.contract"
+
+routes nav
+  home "/" render=build
+  studio "/studio" render=client
+    studioDetail "/studio/:slug" render=client
+  pricing "/pricing" render=build
+  docs "/docs" render=build
+    docsWeb "/docs/web" render=build
+    docsIos "/docs/ios" render=build
+    docsAndroid "/docs/android" render=build
+    docsMacos "/docs/macos" render=build
+    docsLinux "/docs/linux" render=build
+    docsWindows "/docs/windows" render=build
+    docsApi "/docs/api" render=build
+    docsMcp "/docs/mcp" render=build
+    docsCli "/docs/cli" render=build
+    docsSdk "/docs/typescript-sdk" render=build
+    docsClaude "/docs/claude-plugin" render=build
+    docsCodex "/docs/codex-plugin" render=build
+  compareVercel "/compare/vercel" render=build
+  compareReplit "/compare/replit" render=build
+  compareExpo "/compare/expo-eas" render=build
+  compareDiy "/compare/diy" render=build
+  changelog "/changelog" render=build
+  llms "/llms.txt" render=build
+  account "/account" render=client
+  billing "/dashboard/billing" render=client
+  credentials "/dashboard/api-keys" render=client
+  consent "/consent" render=client
+  notfound render=build
+
+component DisposablStudio
+  resource language = exactTime() as shape Language
+  resource localeList = locales() as shape Languages
+  resource viewport = exactViewport() as shape ViewportMetrics else empty(width=1440, height=900, horizontalViewportSegments=1, verticalViewportSegments=1, prefersReducedMotion=false)
+  derive onLiveRoute = top(nav).name == "studio" or top(nav).name == "studioDetail" or top(nav).name == "account" or top(nav).name == "credentials" or top(nav).name == "billing" or top(nav).name == "consent"
+  resource live = live() when onLiveRoute as shape ConvexLive else empty(status="connecting")
+  resource appFeatures = loadAppFeatures(live.rev) when live.status == "open" or live.status == "ready" as shape AppFeatures else empty()
+
+  derive languages = localeList.choices
+  derive languageName = match first(languages.filter(choice => choice.tag == language.resolvedLocale)) {
+    case some(choice) => choice.label,
+    case none => language.resolvedLocale
+  }
+  derive narrow = viewport.width < 900
+  derive still = viewport.prefersReducedMotion
+  derive onStudioRoute = top(nav).name == "studio" or top(nav).name == "studioDetail"
+
+  // Auth plumbing (preserved from scaffold, re-authored UI in AccountConsole)
+  mutation checkedSession as shape AuthReply then sessionChecked
+  mutation changedSession as shape AuthReply then sessionChanged
+  mutation googleBrowser as shape ActionReply then googleBrowserFinished
+  state authReady = false
+  state authAttempted = false
+  state signedIn = false
+  state account = ""
+  state googleAvailable = false
+  state authError = ""
+  state username = ""
+  state password = ""
+  state creating = false
+  derive authChanging = pending(changedSession) or pending(googleBrowser)
+  derive authBusy = authChanging or pending(checkedSession)
+  state waited = 0
+  state wait = 1
+
+  // Studio workspace data & state machine
+  state workspaceRev = 0
+  resource workspace = loadStudioWorkspace(signedIn, workspaceRev) when onStudioRoute as shape StudioWorkspace else empty()
+  mutation studioOp as shape StudioMutationReply then studioOpDone
+  state liveStage = ""
+  state liveSlug = ""
+  state liveKind = ""
+  state liveLogs: string[] = []
+  state opNotice = ""
+  derive studioBusy = pending(studioOp) or (liveStage != "" and liveStage != "live" and liveStage != "shipped")
+
+  // Auth & live reconnect timers
+  task restore when appFeatures.authentication and not authAttempted
+    after(1, checkSession)
+  task disableAuth when appFeatures.ready and not appFeatures.authentication and authAttempted
+    after(1, resetAuth)
+  task renew when appFeatures.authentication and authReady and not authChanging
+    every(30000, checkSession)
+  task reconnect when live.status == "closed"
+    every(1000, retryLive)
+  task recovered when live.status == "ready" and wait > 1
+    after(1000, resetWait)
+
+  // Staged state-machine progression tasks (realistic intermediate states: queued -> building -> deploying -> live / analyzing -> patching -> verifying -> shipped)
+  task deployStepBuild when liveStage == "queued" and liveKind == "deploy"
+    after(320, advanceDeployBuild)
+  task deployStepPush when liveStage == "building" and liveKind == "deploy"
+    after(380, advanceDeployPush)
+  task factoryStepPatch when liveStage == "analyzing" and liveKind == "factory"
+    after(340, advanceFactoryPatch)
+  task factoryStepVerify when liveStage == "patching" and liveKind == "factory"
+    after(380, advanceFactoryVerify)
+
+  action chooseLanguage(locale: string)
+    setLocale(locale)
+  action checkSession
+    if appFeatures.authentication and not authBusy
+      authAttempted = true
+      send checkedSession = restoreSession()
+  action resetAuth
+    authAttempted = false
+    authReady = false
+    signedIn = false
+    password = ""
+  action sessionChecked
+    if not appFeatures.ready or appFeatures.authentication
+      match checkedSession
+        case some(result)
+          if result.error == ""
+            authReady = true
+            signedIn = result.signedIn
+            account = result.name
+            googleAvailable = result.google
+            authError = ""
+          else if not authReady
+            authError = result.error
+        case none
+          authError = "session-check"
+  action sessionChanged
+    if not appFeatures.ready or appFeatures.authentication
+      match changedSession
+        case some(result)
+          authError = result.error
+          if result.error == ""
+            signedIn = result.signedIn
+            account = result.name
+            googleAvailable = result.google
+            username = ""
+            creating = false
+            workspaceRev = workspaceRev + 1
+        case none
+          authError = "session-update"
+  action editUsername(value: string)
+    username = value
+  action editPassword(value: string)
+    password = value
+  action toggleCreate
+    creating = not creating
+    authError = ""
+    password = ""
+  action submitPassword
+    if not authBusy and username.trim() != "" and password != ""
+      authError = ""
+      send changedSession = passwordSession(username, password, creating)
+      password = ""
+  action submitGoogle
+    if googleAvailable and not authBusy
+      authError = ""
+      password = ""
+      send googleBrowser = openGoogleSession()
+  action cancelGoogle
+    if pending(googleBrowser)
+      send googleBrowser = cancelGoogleSession()
+  action googleBrowserFinished
+    if not appFeatures.ready or appFeatures.authentication
+      match googleBrowser
+        case some(result)
+          if result.error == ""
+            send changedSession = finishGoogleSession()
+          else
+            authError = result.error
+        case none
+          authError = "google-failed"
+  action logout
+    if not authBusy
+      authError = ""
+      send changedSession = signOut()
+  action follow(url: string)
+    nav = go(nav, url)
+  action retryLive
+    if waited + 1 >= wait
+      waited = 0
+      wait = min(wait * 2, 16)
+      refresh live
+    else
+      waited = waited + 1
+  action resetWait
+    wait = 1
+    waited = 0
+
+  // Studio real-verb actions
+  action createApp(name: string, kind: string, plan: string, region: string)
+    if not studioBusy
+      opNotice = ""
+      liveKind = "deploy"
+      liveSlug = name
+      liveStage = "deploying"
+      liveLogs = [
+        `[00:00.08] Scaffolding ${name} (${kind}) on ${plan} plan...`,
+        `[00:00.29] Compiling 12 platform manifests in ${region}...`
+      ]
+      send studioOp = createStudioApp(signedIn, name, kind, plan, region)
+
+  action deployApp(slug: string)
+    if not studioBusy
+      opNotice = ""
+      liveKind = "deploy"
+      liveSlug = slug
+      liveStage = "queued"
+      liveLogs = [
+        `[00:00.05] Queued release pipeline for ${slug}...`
+      ]
+
+  action advanceDeployBuild
+    liveStage = "building"
+    liveLogs = liveLogs.concat([
+      `[00:00.34] Building Exact Contract, Forma tokens, and Convex schema...`
+    ])
+
+  action advanceDeployPush
+    liveStage = "deploying"
+    liveLogs = liveLogs.concat([
+      `[00:00.71] Signing native, desktop, MCP, CLI & SDK targets...`
+    ])
+    send studioOp = deployStudioApp(signedIn, liveSlug)
+
+  action rollbackApp(slug: string)
+    if not studioBusy
+      opNotice = ""
+      liveKind = "rollback"
+      liveSlug = slug
+      liveStage = "deploying"
+      liveLogs = [
+        `[00:00.09] Initiating atomic rollback for ${slug}...`,
+        `[00:00.32] Restoring last verified production snapshot...`
+      ]
+      send studioOp = rollbackStudioApp(signedIn, slug)
+
+  action runFactory(slug: string, category: string)
+    if not studioBusy
+      opNotice = ""
+      liveKind = "factory"
+      liveSlug = slug
+      liveStage = "analyzing"
+      liveLogs = [
+        `[Factory] Attached to live telemetry for ${slug} (${category})...`
+      ]
+      send studioOp = runStudioFactory(signedIn, slug, category)
+
+  action advanceFactoryPatch
+    liveStage = "patching"
+    liveLogs = liveLogs.concat([
+      `[Factory] Synthesizing minimal verified patch & regression test...`
+    ])
+
+  action advanceFactoryVerify
+    liveStage = "verifying"
+    liveLogs = liveLogs.concat([
+      `[Factory] Running Contract & Visual QA gates before promotion...`
+    ])
+
+  action deleteApp(slug: string)
+    if not studioBusy
+      opNotice = ""
+      liveStage = ""
+      liveSlug = ""
+      liveLogs = []
+      send studioOp = deleteStudioApp(signedIn, slug)
+
+  action resetWorkspace
+    if not studioBusy
+      opNotice = ""
+      liveStage = ""
+      liveSlug = ""
+      liveLogs = []
+      send studioOp = resetStudioWorkspace(signedIn)
+
+  action clearWorkspace
+    if not studioBusy
+      opNotice = ""
+      liveStage = ""
+      liveSlug = ""
+      liveLogs = []
+      send studioOp = clearStudioWorkspace(signedIn)
+
+  action retryLoadWorkspace
+    workspaceRev = workspaceRev + 1
+
+  action studioOpDone
+    match studioOp
+      case some(res)
+        opNotice = res.message
+        liveLogs = liveLogs.concat([`[done] ${res.message}`])
+        liveStage = ""
+        liveKind = ""
+        workspaceRev = workspaceRev + 1
+      case none
+        opNotice = "Operation could not complete. Retry when ready."
+        liveStage = ""
+        liveKind = ""
+
+  view
+    view testId="root" navigationKey=`${top(nav).id}` navigate=follow width="100%" height="100%" background-color="surface.ground" color="ink.primary"
+      for e in stack(nav) key=e.id
+        if e.name == "home"
+          column navigationKey=`${e.id}` navigationScroll=`scroll-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+            scroll document id=`scroll-${e.id}` flex=1 min-height=0
+              head title="Disposabl App Studio — Ship Websites, Apps, Agents & Games Across 12 Platforms" description="Build websites, native apps, AI agents, and games across 12 platforms. Lite plan at $5/mo or Factory plan at $99/mo with an always-on autonomous agent that fixes bugs, patches CVEs, and improves apps from user behavior." image="https://studio-v2-with-gemini.disposabl.xyz/assets/og-share.png" canonical="https://studio-v2-with-gemini.disposabl.xyz/"
+              LandingPage(narrow=narrow, still=still, signedIn=signedIn, accountName=account)
+
+        else if e.name == "studio" or e.name == "studioDetail"
+          column navigationKey=`${e.id}` navigationBar=(viewport.horizontalViewportSegments == 2 ? "none" : "auto") position="absolute" inset=0 height="100%" width="100%"
+            head title="Studio Workspace | Disposabl App Studio" description="Manage your multi-platform websites, native apps, AI agents, games, deployments, and Always-on Factory autonomous runs." robots="noindex"
+            StudioWorkspaceView(
+              workspace=workspace,
+              workspacePending=pending(workspace),
+              workspaceFailed=failed(workspace),
+              routeSlug=(e.name == "studioDetail" ? e.params.slug : ""),
+              viewport=viewport,
+              signedIn=signedIn,
+              accountName=account,
+              busy=studioBusy,
+              liveStage=liveStage,
+              liveSlug=liveSlug,
+              liveLogs=liveLogs,
+              notice=opNotice,
+              onCreateApp=createApp,
+              onDeploy=deployApp,
+              onRollback=rollbackApp,
+              onFactory=runFactory,
+              onDelete=deleteApp,
+              onReset=resetWorkspace,
+              onClear=clearWorkspace,
+              onRetryLoad=retryLoadWorkspace
+            )
+
+        else if e.name == "pricing"
+          column navigationKey=`${e.id}` navigationScroll=`scroll-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+            scroll document id=`scroll-${e.id}` flex=1 min-height=0
+              head title="Pricing — Lite ($5/mo) & Factory ($99/mo) | Disposabl App Studio" description="Transparent per-app pricing for 12-platform builds and always-on autonomous Factory maintenance." image="https://studio-v2-with-gemini.disposabl.xyz/assets/og-share.png" canonical="https://studio-v2-with-gemini.disposabl.xyz/pricing"
+              PricingPage(narrow=narrow, signedIn=signedIn, accountName=account)
+
+        else if e.name == "docs" or e.name == "docsWeb" or e.name == "docsIos" or e.name == "docsAndroid" or e.name == "docsMacos" or e.name == "docsLinux" or e.name == "docsWindows" or e.name == "docsApi" or e.name == "docsMcp" or e.name == "docsCli" or e.name == "docsSdk" or e.name == "docsClaude" or e.name == "docsCodex"
+          column navigationKey=`${e.id}` navigationScroll=`scroll-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+            scroll document id=`scroll-${e.id}` flex=1 min-height=0
+              head title="Platform Docs & Parity Table | Disposabl App Studio" description="Documentation and operation parity across Web, iOS, Android, macOS, Linux, Windows, REST API, MCP, CLI, TypeScript SDK, Claude Plugin, and Codex Plugin." image="https://studio-v2-with-gemini.disposabl.xyz/assets/og-share.png" canonical=`https://studio-v2-with-gemini.disposabl.xyz${e.name == "docs" ? "/docs" : e.name == "docsWeb" ? "/docs/web" : e.name == "docsIos" ? "/docs/ios" : e.name == "docsAndroid" ? "/docs/android" : e.name == "docsMacos" ? "/docs/macos" : e.name == "docsLinux" ? "/docs/linux" : e.name == "docsWindows" ? "/docs/windows" : e.name == "docsApi" ? "/docs/api" : e.name == "docsMcp" ? "/docs/mcp" : e.name == "docsCli" ? "/docs/cli" : e.name == "docsSdk" ? "/docs/typescript-sdk" : e.name == "docsClaude" ? "/docs/claude-plugin" : "/docs/codex-plugin"}`
+              DocsPage(
+                surface=(e.name == "docs" ? "" : e.name == "docsWeb" ? "web" : e.name == "docsIos" ? "ios" : e.name == "docsAndroid" ? "android" : e.name == "docsMacos" ? "macos" : e.name == "docsLinux" ? "linux" : e.name == "docsWindows" ? "windows" : e.name == "docsApi" ? "api" : e.name == "docsMcp" ? "mcp" : e.name == "docsCli" ? "cli" : e.name == "docsSdk" ? "typescript-sdk" : e.name == "docsClaude" ? "claude-plugin" : "codex-plugin"),
+                narrow=narrow,
+                signedIn=signedIn,
+                accountName=account
+              )
+
+        else if e.name == "compareVercel" or e.name == "compareReplit" or e.name == "compareExpo" or e.name == "compareDiy"
+          column navigationKey=`${e.id}` navigationScroll=`scroll-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+            scroll document id=`scroll-${e.id}` flex=1 min-height=0
+              head title="Compare Disposabl App Studio | 12-Platform Studio + Factory" description="Compare Disposabl App Studio against single-surface hosting and manual on-call stacks." image="https://studio-v2-with-gemini.disposabl.xyz/assets/og-share.png" canonical=`https://studio-v2-with-gemini.disposabl.xyz${e.name == "compareVercel" ? "/compare/vercel" : e.name == "compareReplit" ? "/compare/replit" : e.name == "compareExpo" ? "/compare/expo-eas" : "/compare/diy"}`
+              ComparePage(
+                alt=(e.name == "compareVercel" ? "vercel" : e.name == "compareReplit" ? "replit" : e.name == "compareExpo" ? "expo-eas" : "diy"),
+                narrow=narrow,
+                signedIn=signedIn,
+                accountName=account
+              )
+
+        else if e.name == "changelog"
+          column navigationKey=`${e.id}` navigationScroll=`scroll-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+            scroll document id=`scroll-${e.id}` flex=1 min-height=0
+              head title="Changelog | Disposabl App Studio" description="Release notes for Disposabl App Studio across all 12 platforms." image="https://studio-v2-with-gemini.disposabl.xyz/assets/og-share.png" canonical="https://studio-v2-with-gemini.disposabl.xyz/changelog"
+              ChangelogPage(narrow=narrow, signedIn=signedIn, accountName=account)
+
+        else if e.name == "llms"
+          column navigationKey=`${e.id}` navigationScroll=`scroll-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+            scroll document id=`scroll-${e.id}` flex=1 min-height=0
+              head title="llms.txt | Disposabl App Studio" description="Machine-readable index for Disposabl App Studio."
+              LlmsIndexPage()
+
+        else if e.name == "account"
+          column navigationKey=`${e.id}` navigationScroll=`scroll-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+            scroll document id=`scroll-${e.id}` flex=1 min-height=0
+              head title="Account & Preferences | Disposabl App Studio" robots="noindex"
+              AccountConsole(
+                narrow=narrow,
+                authReady=authReady,
+                signedIn=signedIn,
+                accountName=account,
+                googleAvailable=googleAvailable,
+                authError=authError,
+                authBusy=authBusy,
+                authChanging=authChanging,
+                googlePending=pending(googleBrowser),
+                username=username,
+                password=password,
+                creating=creating,
+                languages=languages,
+                resolvedLocale=language.resolvedLocale,
+                languageName=languageName,
+                hasCredentials=appFeatures.credentials,
+                hasPayments=appFeatures.payments,
+                onEditUsername=editUsername,
+                onEditPassword=editPassword,
+                onSubmitPassword=submitPassword,
+                onToggleCreate=toggleCreate,
+                onSubmitGoogle=submitGoogle,
+                onCancelGoogle=cancelGoogle,
+                onLogout=logout,
+                onCheckSession=checkSession,
+                onChooseLanguage=chooseLanguage,
+                onResetWorkspace=resetWorkspace
+              )
+
+        else if e.name == "consent"
+          column navigationKey=`${e.id}` navigationScroll=`scroll-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+            scroll document id=`scroll-${e.id}` flex=1 min-height=0
+              head title="Authorize MCP Client | Disposabl App Studio" robots="noindex"
+              if appFeatures.consent and e.id == top(nav).id and searchParam(e, "request") != "" and searchParam(e, "error") != "1" and signedIn
+                StudioConsentView(requestId=searchParam(e, "request"), authBusy=authBusy, narrow=narrow, signedIn=signedIn, accountName=account)
+              else
+                AccountConsole(
+                  narrow=narrow,
+                  authReady=authReady,
+                  signedIn=signedIn,
+                  accountName=account,
+                  googleAvailable=googleAvailable,
+                  authError=authError,
+                  authBusy=authBusy,
+                  authChanging=authChanging,
+                  googlePending=pending(googleBrowser),
+                  username=username,
+                  password=password,
+                  creating=creating,
+                  languages=languages,
+                  resolvedLocale=language.resolvedLocale,
+                  languageName=languageName,
+                  hasCredentials=appFeatures.credentials,
+                  hasPayments=appFeatures.payments,
+                  onEditUsername=editUsername,
+                  onEditPassword=editPassword,
+                  onSubmitPassword=submitPassword,
+                  onToggleCreate=toggleCreate,
+                  onSubmitGoogle=submitGoogle,
+                  onCancelGoogle=cancelGoogle,
+                  onLogout=logout,
+                  onCheckSession=checkSession,
+                  onChooseLanguage=chooseLanguage,
+                  onResetWorkspace=resetWorkspace
+                )
+
+        else if e.name == "credentials"
+          column navigationKey=`${e.id}` navigationScroll=`scroll-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+            scroll document id=`scroll-${e.id}` flex=1 min-height=0
+              head title="API Keys & Agent Tokens | Disposabl App Studio" robots="noindex"
+              StudioApiKeysView(authBusy=authBusy, narrow=narrow, signedIn=signedIn, accountName=account)
+
+        else if e.name == "billing"
+          column navigationKey=`${e.id}` navigationScroll=`scroll-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+            scroll document id=`scroll-${e.id}` flex=1 min-height=0
+              head title="Plans & Subscriptions | Disposabl App Studio" robots="noindex"
+              StudioBillingView(signedIn=signedIn, authBusy=authBusy, accountName=account, narrow=narrow)
+
+        else
+          column navigationKey=`${e.id}` navigationScroll=`scroll-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+            scroll document id=`scroll-${e.id}` flex=1 min-height=0
+              head title="404 Not Found | Disposabl App Studio" status=404
+              NotFoundPage(narrow=narrow, signedIn=signedIn, accountName=account)

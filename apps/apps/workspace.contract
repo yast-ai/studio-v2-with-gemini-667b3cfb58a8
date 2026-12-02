@@ -1,0 +1,748 @@
+use StudioApp, DeploymentRecord, FactoryRun, StudioWorkspace, ViewportMetrics from "./shared.contract"
+use statusText, statusColor, kindLabel, planLabel, categoryLabel from "./shared.contract"
+use StudioBrandMark, StatusBadge, SparklineSvg, SurfaceCard, PrimaryButton, SecondaryButton, TerminalPane, ChamferBeam from "./shared.contract"
+
+component AppInspectorPane
+  props
+    app: StudioApp
+    deployments: DeploymentRecord[]
+    factoryRuns: FactoryRun[]
+    liveStage: string
+    liveLogs: string[]
+    busy: bool
+    notice: string
+    onDeploy: action
+    onRollback: action
+    onFactory: action
+    onRequestDelete: action
+  derive appDeploys = deployments.filter(d => d.appSlug == app.slug)
+  derive appRuns = factoryRuns.filter(r => r.appSlug == app.slug)
+  derive latestDeploy = first(appDeploys)
+  derive effectiveStatus = liveStage != "" ? liveStage : app.status
+  view
+    column gap=16 padding=18 background-color="surface.raised" testId="workspace-inspector"
+      // Inspector header
+      column gap=8 border-bottom="1px solid border.subtle" padding-bottom=14
+        row justify-content="space-between" align-items="center" gap=8
+          text "APP INSPECTOR" font-family="Martian Mono" font-size=10 letter-spacing="0.09em" color="ink.secondary"
+          StatusBadge(status=effectiveStatus)
+        text app.name font-family="Sora" font-weight=700 font-size=20 color="ink.primary" testId="inspector-app-name"
+        row gap=8 align-items="center" flex-wrap="wrap"
+          text app.slug font-family="Martian Mono" font-size=11 color="accent.secondary"
+          text "·" color="ink.secondary"
+          text planLabel(app.plan) font-family="Martian Mono" font-size=11 color=(app.plan == "factory" ? "accent.primary" : "ink.secondary")
+
+      if notice != ""
+        row padding="10px 12px" border-radius=9 background-color="surface.sunken" border-width=1 border-style="solid" border-color="state.success" gap=8 align-items="center" role="status" testId="inspector-notice"
+          text "●" color="state.success" font-size=10
+          text notice font-size=12 color="ink.primary" flex=1
+
+      // Seeded or live failure banner with real recovery verbs
+      if app.status == "failed" and liveStage == ""
+        column padding=14 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="state.danger" gap=10 role="alert" testId="inspector-error-banner"
+          text "DEPLOYMENT HALTED" font-family="Martian Mono" font-size=10 font-weight=700 color="state.danger"
+          text (app.lastError != "" ? app.lastError : "Release verification failed on one or more targets. Retry deployment or roll back to the previous release.") font-size=13 line-height=1.45 color="ink.primary"
+          row gap=8 flex-wrap="wrap"
+            button press=onDeploy(app.slug) disabled=busy class=PrimaryButton testId="inspector-retry-btn"
+              text t("studio.workspace.retry")
+            button press=onRollback(app.slug) disabled=busy class=SecondaryButton testId="inspector-rollback-btn"
+              text t("studio.workspace.rollback")
+
+      // Primary real-verb actions
+      column gap=8
+        text "ACTIONS" font-family="Martian Mono" font-size=10 letter-spacing="0.08em" color="ink.secondary"
+        row gap=8 flex-wrap="wrap"
+          button press=onDeploy(app.slug) disabled=busy class=PrimaryButton testId="action-deploy"
+            text (busy and (liveStage == "queued" or liveStage == "building" or liveStage == "deploying") ? `Deploying (${liveStage})…` : t("studio.workspace.deploy"))
+          button press=onFactory(app.slug, "bug_fix") disabled=busy class=SecondaryButton testId="action-factory-bug"
+            text (busy and (liveStage == "analyzing" or liveStage == "patching" or liveStage == "verifying") ? `Factory (${liveStage})…` : "Factory: Fix Bug")
+        row gap=8 flex-wrap="wrap"
+          button press=onFactory(app.slug, "security_patch") disabled=busy padding="8px 12px" border-radius=8 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" font-size=12 font-weight=600 testId="action-factory-cve"
+            text "Factory: Patch CVE"
+          button press=onFactory(app.slug, "behavior_opt") disabled=busy padding="8px 12px" border-radius=8 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" font-size=12 font-weight=600 testId="action-factory-ux"
+            text "Factory: Optimize UX"
+          button press=onRollback(app.slug) disabled=busy padding="8px 12px" border-radius=8 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" color="ink.secondary" font-size=12 testId="action-rollback"
+            text t("studio.workspace.rollback")
+
+      // Metadata description list (<dl>)
+      column gap=6 padding=14 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle"
+        text "RUNTIME METADATA" font-family="Martian Mono" font-size=10 letter-spacing="0.08em" color="ink.secondary"
+        dl display="grid" grid-template-columns="1fr 1fr" gap=8 margin=0
+          dt font-family="Martian Mono" font-size=11 color="ink.secondary"
+            text "Release"
+          dd font-family="Martian Mono" font-size=12 color="ink.primary" margin=0 text-align="end"
+            text app.version
+          dt font-family="Martian Mono" font-size=11 color="ink.secondary"
+            text "Region"
+          dd font-family="Martian Mono" font-size=12 color="ink.primary" margin=0 text-align="end"
+            text app.region
+          dt font-family="Martian Mono" font-size=11 color="ink.secondary"
+            text "Targets"
+          dd font-family="Martian Mono" font-size=12 color="accent.secondary" margin=0 text-align="end"
+            text `${app.platforms.length} active`
+          dt font-family="Martian Mono" font-size=11 color="ink.secondary"
+            text "P50 / Uptime"
+          dd font-family="Martian Mono" font-size=12 font-variant-numeric="tabular-nums" color="state.success" margin=0 text-align="end"
+            text `${app.p50LatencyMs}ms · ${app.uptimePct}%`
+          dt font-family="Martian Mono" font-size=11 color="ink.secondary"
+            text "Daily Users"
+          dd font-family="Martian Mono" font-size=12 font-variant-numeric="tabular-nums" color="ink.primary" margin=0 text-align="end"
+            text formatNumber(app.dailyUsers, "decimal")
+          dt font-family="Martian Mono" font-size=11 color="ink.secondary"
+            text "Monthly Plan"
+          dd font-family="Martian Mono" font-size=12 font-variant-numeric="tabular-nums" color="ink.primary" margin=0 text-align="end"
+            text `$${app.monthlyCostUsd}/mo`
+
+      // Live Streaming Log Console
+      column gap=8
+        row justify-content="space-between" align-items="center"
+          text "LIVE TELEMETRY & LOG STREAM" font-family="Martian Mono" font-size=10 letter-spacing="0.08em" color="ink.secondary"
+          text (liveStage != "" ? `STAGE: ${liveStage.toUpperCase()}` : app.updatedLabel) font-family="Martian Mono" font-size=10 color=(liveStage != "" ? "accent.primary" : "ink.secondary")
+        column class=TerminalPane gap=5 testId="inspector-log-stream"
+          if liveLogs.length > 0
+            for line, idx in liveLogs key=`live-${idx}`
+              text line font-family="Martian Mono" font-size=11 line-height=1.45 color="ink.on-panel"
+          else
+            match latestDeploy
+              case some(dep)
+                for line, idx in dep.logs key=`dep-${idx}`
+                  text line font-family="Martian Mono" font-size=11 line-height=1.45 color="ink.on-panel"
+              case none
+                text `[00:00.01] ${app.slug} telemetry connected in ${app.region}` font-family="Martian Mono" font-size=11 color="ink.on-panel"
+
+      // Inline SVG Telemetry Chart for Selected App
+      column gap=8 padding=14 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle"
+        row justify-content="space-between" align-items="center"
+          text "RESPONSE LATENCY & PATCHES" font-family="Martian Mono" font-size=10 color="ink.secondary"
+          text `${app.patchesShipped} ${app.patchesShipped == 1 ? "patch" : "patches"}` font-family="Martian Mono" font-size=11 color="accent.primary"
+        svg width="100%" height=84 viewBox="0 0 320 84" aria-label="Selected app response latency chart"
+          defs
+            linearGradient id="inspArea" x1="0" y1="0" x2="0" y2="1"
+              stop offset="0%" stop-color="chart.series2" stop-opacity=0.32
+              stop offset="100%" stop-color="chart.series2" stop-opacity=0
+          line x1=0 y1=24 x2=320 y2=24 stroke="border.subtle" stroke-width=1 stroke-dasharray="3 3"
+          line x1=0 y1=54 x2=320 y2=54 stroke="border.subtle" stroke-width=1 stroke-dasharray="3 3"
+          path d="M 4 58 L 54 50 L 104 54 L 154 40 L 204 36 L 254 28 L 312 22 L 312 80 L 4 80 Z" fill="url(#inspArea)"
+          polyline points="4,58 54,50 104,54 154,40 204,36 254,28 312,22" fill="none" stroke="chart.series2" stroke-width=2.5 stroke-linecap="round"
+          circle cx=312 cy=22 r=4 fill="accent.primary"
+
+      // Recent Factory Runs for this app
+      if appRuns.length > 0
+        column gap=8
+          text "FACTORY RUNS ON THIS APP" font-family="Martian Mono" font-size=10 letter-spacing="0.08em" color="ink.secondary"
+          for run in appRuns.slice(0, 3) key=run.id
+            column padding=10 border-radius=8 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" gap=4
+              row justify-content="space-between" align-items="center"
+                text categoryLabel(run.category) font-family="Martian Mono" font-size=10 color="accent.primary"
+                text run.timeLabel font-family="Martian Mono" font-size=10 color="ink.secondary"
+              text run.title font-size=13 font-weight=600 color="ink.primary"
+              text run.impactMetric font-family="Martian Mono" font-size=11 color="state.success"
+
+      // Danger Zone
+      column gap=8 padding-top=14 border-top="1px solid border.subtle"
+        text "DANGER ZONE" font-family="Martian Mono" font-size=10 letter-spacing="0.08em" color="state.danger"
+        button press=onRequestDelete(app.slug) disabled=busy padding="9px 14px" border-radius=9 background-color="surface.sunken" border-width=1 border-style="solid" border-color="state.danger" color="state.danger" font-size=13 font-weight=600 testId="action-delete-app"
+          text t("studio.workspace.delete")
+
+component StudioWorkspaceView
+  props
+    workspace: StudioWorkspace
+    workspacePending: bool
+    workspaceFailed: bool
+    routeSlug: string
+    viewport: ViewportMetrics
+    signedIn: bool
+    accountName: string
+    busy: bool
+    liveStage: string
+    liveSlug: string
+    liveLogs: string[]
+    notice: string
+    onCreateApp: action
+    onDeploy: action
+    onRollback: action
+    onFactory: action
+    onDelete: action
+    onReset: action
+    onClear: action
+    onRetryLoad: action
+
+  // Local workspace UI states
+  state navSection = "all"
+  state query = ""
+  state planFilter = "all"
+  state sortField = "users"
+  state selectedSlug = "pulse-commerce-web"
+  state narrowTab = "fleet"
+  // Create app modal state
+  state showCreateModal = false
+  state draftName = ""
+  state draftKind = "app"
+  state draftPlan = "factory"
+  state draftRegion = "us-east-1"
+  state createError = ""
+  // Delete confirm dialog state
+  state confirmDeleteSlug = ""
+
+  derive narrow = viewport.width < 900
+  derive book = viewport.horizontalViewportSegments == 2
+  derive laptop = viewport.verticalViewportSegments == 2
+  derive still = viewport.prefersReducedMotion
+
+  // Filtered & sorted apps
+  derive bySection = workspace.apps.filter(a => (
+    navSection == "all" or navSection == "factory" ? true : a.kind == navSection
+  ))
+  derive byPlan = bySection.filter(a => (
+    planFilter == "all" ? true : a.plan == planFilter
+  ))
+  derive qLower = query.trim().toLowerCase()
+  derive matchedApps = byPlan.filter(a => (
+    qLower == "" ? true : (
+      a.name.toLowerCase().includes(qLower) or
+      a.slug.toLowerCase().includes(qLower) or
+      a.region.toLowerCase().includes(qLower) or
+      a.kind.toLowerCase().includes(qLower)
+    )
+  ))
+  derive sortedApps = (
+    sortField == "name" ? sortBy(matchedApps, a => a.name) :
+    sortField == "latency" ? sortBy(matchedApps, a => a.p50LatencyMs) :
+    sortField == "patches" ? sortBy(matchedApps, a => a.patchesShipped, "desc") :
+    sortBy(matchedApps, a => a.dailyUsers, "desc")
+  )
+
+  // Reconciled KPI math (exact sums from workspace.apps)
+  derive totalApps = workspace.apps.length
+  derive liveAppsCount = workspace.apps.filter(a => a.status == "live").length
+  derive failedAppsCount = workspace.apps.filter(a => a.status == "failed").length
+  derive totalTargets = sum(workspace.apps.map(a => a.platforms.length))
+  derive totalPatches = sum(workspace.apps.map(a => a.patchesShipped))
+  derive totalMonthlyUsd = sum(workspace.apps.map(a => a.monthlyCostUsd))
+  derive factoryCount = workspace.apps.filter(a => a.plan == "factory").length
+  derive liteCount = workspace.apps.filter(a => a.plan == "lite").length
+
+  // Counts for sidebar nav
+  derive websiteCount = workspace.apps.filter(a => a.kind == "website").length
+  derive nativeAppCount = workspace.apps.filter(a => a.kind == "app").length
+  derive agentCount = workspace.apps.filter(a => a.kind == "agent").length
+  derive gameCount = workspace.apps.filter(a => a.kind == "game").length
+
+  // Resolve active app (supports deep-link /studio/:slug + 404 detection)
+  derive effectiveSlug = routeSlug != "" ? routeSlug : selectedSlug
+  derive selectedApp = first(workspace.apps.filter(a => a.slug == effectiveSlug))
+  derive fallbackApp = first(sortedApps)
+  derive activeApp = routeSlug != "" ? selectedApp : match selectedApp {
+    case some(a) => some(a),
+    case none => fallbackApp
+  }
+  derive routeNotFound = routeSlug != "" and not workspacePending and match selectedApp {
+    case some(_) => false,
+    case none => true
+  }
+
+  action setSection(sec: string)
+    navSection = sec
+    if narrow
+      narrowTab = sec == "factory" ? "factory" : "fleet"
+  action editQuery(v: string)
+    query = v
+  action setPlanFilter(v: string)
+    planFilter = v
+  action setSort(field: string)
+    sortField = field
+  action selectApp(slug: string)
+    selectedSlug = slug
+    if narrow and not book and not laptop
+      narrowTab = "inspector"
+  action setNarrowTab(tab: string)
+    narrowTab = tab
+  action clearAllFilters
+    query = ""
+    planFilter = "all"
+    navSection = "all"
+  action openCreate
+    showCreateModal = true
+    createError = ""
+    showModal("create-app-modal")
+  action closeCreate
+    showCreateModal = false
+    createError = ""
+    close("create-app-modal")
+  action editDraftName(v: string)
+    draftName = v
+    createError = ""
+  action setDraftKind(v: string)
+    draftKind = v
+  action setDraftPlan(v: string)
+    draftPlan = v
+  action setDraftRegion(v: string)
+    draftRegion = v
+  action submitCreate
+    if draftName.trim() == ""
+      createError = "Enter a name for your new app target."
+    else
+      onCreateApp(draftName.trim(), draftKind, draftPlan, draftRegion)
+      draftName = ""
+      showCreateModal = false
+      createError = ""
+      close("create-app-modal")
+  action requestDelete(slug: string)
+    confirmDeleteSlug = slug
+    showModal("delete-app-modal")
+  action cancelDelete
+    confirmDeleteSlug = ""
+    close("delete-app-modal")
+  action confirmDelete
+    if confirmDeleteSlug != ""
+      onDelete(confirmDeleteSlug)
+      confirmDeleteSlug = ""
+    close("delete-app-modal")
+
+  view
+    column position="relative" height="100%" width="100%" background-color="surface.ground" color="ink.primary" font-family="Hanken Grotesk" testId="workspace-root"
+      // 404 Route-Specific Missing App View
+      if routeNotFound
+        column flex=1 align-items="center" justify-content="center" padding=32 gap=16 testId="workspace-not-found"
+          head title=`${routeSlug} not found | Disposabl App Studio` status=404
+          text "404 · TARGET NOT FOUND" font-family="Martian Mono" font-size=12 color="state.danger"
+          h1 font-family="Sora" font-weight=800 font-size=32 color="ink.primary" margin=0
+            text t("studio.workspace.notFoundTitle")
+          text t("studio.workspace.notFoundBody", slug=routeSlug) font-size=15 color="ink.secondary" max-width=460 text-align="center"
+          row gap=12
+            link href=path("studio") class=PrimaryButton text-decoration="none" testId="not-found-back-studio"
+              text t("studio.workspace.backToFleet")
+            button press=openCreate class=SecondaryButton
+              text t("studio.workspace.createApp")
+
+      // =========================================================================
+      // IPHONE DUO BOOK FOLD (horizontalViewportSegments == 2)
+      // Leading segment (0 0): Fleet List | Trailing segment (1 0): Live Inspector
+      // =========================================================================
+      else if book
+        view position="relative" flex=1 width="100%" height="100%" testId="duo-book-shell"
+          column position="absolute" top=0 bottom=0 left="env(viewport-segment-left 0 0)" width="env(viewport-segment-width 0 0)" box-sizing="border-box" border-right="1px solid border.subtle" background-color="surface.ground"
+            row padding="12px 16px" border-bottom="1px solid border.subtle" justify-content="space-between" align-items="center"
+              row gap=8 align-items="center"
+                StudioBrandMark(size=22)
+                text "Studio Fleet" font-family="Sora" font-weight=700 font-size=16 color="ink.primary"
+              button press=openCreate buttonStyle="bordered-prominent" testId="duo-create-btn"
+                text "+ New"
+            scroll flex=1 min-height=0 padding=12
+              column gap=8
+                input type="search" value=query input=editQuery placeholder=t("studio.workspace.searchPlaceholder") aria-label="Search apps" padding="9px 12px" border-radius=8 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary"
+                for app in sortedApps key=app.id
+                  button press=selectApp(app.slug) padding=12 border-radius=10 background-color=(effectiveSlug == app.slug ? "surface.sunken" : "surface.raised") border-width=1 border-style="solid" border-color=(effectiveSlug == app.slug ? "accent.primary" : "border.subtle")
+                    row justify-content="space-between" align-items="center" gap=8
+                      column gap=2 align-items="flex-start"
+                        text app.name font-weight=600 font-size=14 color="ink.primary"
+                        text `${kindLabel(app.kind)} · ${app.platforms.length} ${app.platforms.length == 1 ? "target" : "targets"} · ${planLabel(app.plan)}` font-family="Martian Mono" font-size=10 color="ink.secondary"
+                      StatusBadge(status=(liveSlug == app.slug and liveStage != "" ? liveStage : app.status))
+
+          column position="absolute" top=0 bottom=0 left="env(viewport-segment-left 1 0)" width="env(viewport-segment-width 1 0)" box-sizing="border-box" background-color="surface.raised"
+            header padding="12px 16px" border-bottom="1px solid border.subtle" display="flex" justify-content="space-between" align-items="center"
+              text "Inspector & Factory" font-family="Sora" font-weight=700 font-size=15 color="ink.primary"
+              text `$${totalMonthlyUsd}/mo` font-family="Martian Mono" font-size=11 color="accent.primary"
+            scroll flex=1 min-height=0
+              match activeApp
+                case some(app)
+                  AppInspectorPane(app=app, deployments=workspace.deployments, factoryRuns=workspace.factoryRuns, liveStage=(liveSlug == app.slug ? liveStage : ""), liveLogs=(liveSlug == app.slug ? liveLogs : []), busy=busy, notice=notice, onDeploy=onDeploy, onRollback=onRollback, onFactory=onFactory, onRequestDelete=requestDelete)
+                case none
+                  column padding=24 gap=10
+                    text t("studio.workspace.emptyAll") color="ink.secondary"
+
+      // =========================================================================
+      // IPHONE DUO LAPTOP FOLD (verticalViewportSegments == 2)
+      // Top segment (0 0): Telemetry & Fleet | Bottom segment (0 1): Control Deck & Logs
+      // =========================================================================
+      else if laptop
+        view position="relative" flex=1 width="100%" height="100%" testId="duo-laptop-shell"
+          column position="absolute" top=0 left=0 right=0 height="env(viewport-segment-height 0 0)" box-sizing="border-box" border-bottom="1px solid border.subtle" background-color="surface.ground"
+            row padding="10px 16px" border-bottom="1px solid border.subtle" justify-content="space-between" align-items="center"
+              row gap=8 align-items="center"
+                StudioBrandMark(size=22)
+                text "Disposabl App Studio" font-family="Sora" font-weight=700 font-size=15 color="ink.primary"
+              text `${totalApps} ${totalApps == 1 ? "app" : "apps"} · ${totalTargets} ${totalTargets == 1 ? "target" : "targets"} · ${totalPatches} ${totalPatches == 1 ? "patch" : "patches"}` font-family="Martian Mono" font-size=11 color="accent.secondary"
+            scroll flex=1 min-height=0 padding=12
+              column gap=8
+                for app in sortedApps key=app.id
+                  button press=selectApp(app.slug) padding=10 border-radius=9 background-color=(effectiveSlug == app.slug ? "surface.sunken" : "surface.raised") border-width=1 border-style="solid" border-color=(effectiveSlug == app.slug ? "accent.primary" : "border.subtle")
+                    row justify-content="space-between" align-items="center"
+                      text `${app.name} (${app.version})` font-weight=600 font-size=13 color="ink.primary"
+                      StatusBadge(status=(liveSlug == app.slug and liveStage != "" ? liveStage : app.status))
+
+          column position="absolute" top="env(viewport-segment-top 0 1)" bottom=0 left=0 right=0 box-sizing="border-box" background-color="surface.raised"
+            scroll flex=1 min-height=0
+              match activeApp
+                case some(app)
+                  AppInspectorPane(app=app, deployments=workspace.deployments, factoryRuns=workspace.factoryRuns, liveStage=(liveSlug == app.slug ? liveStage : ""), liveLogs=(liveSlug == app.slug ? liveLogs : []), busy=busy, notice=notice, onDeploy=onDeploy, onRollback=onRollback, onFactory=onFactory, onRequestDelete=requestDelete)
+                case none
+                  column padding=20
+                    text t("studio.workspace.emptyAll") color="ink.secondary"
+
+      // =========================================================================
+      // DESKTOP MULTI-PANE SHELL (>=900px) & NARROW MOBILE SHELL (<900px)
+      // =========================================================================
+      else
+        row flex=1 min-height=0 width="100%"
+          // PERSISTENT LEFT SIDEBAR (252px on Desktop)
+          if not narrow
+            column width="15.75rem" flex-shrink=0 border-right="1px solid border.subtle" background-color="surface.sunken" justify-content="space-between" padding=16 gap=16 testId="workspace-sidebar"
+              column gap=18
+                // Brand + Workspace Switcher
+                link href=path("home") display="flex" align-items="center" gap=10 text-decoration="none" color="ink.primary" testId="sidebar-brand"
+                  StudioBrandMark(size=28)
+                  column gap=1
+                    text "Disposabl Studio" font-family="Sora" font-weight=700 font-size=14 color="ink.primary"
+                    text "prod-fleet · 12 targets" font-family="Martian Mono" font-size=10 color="ink.secondary"
+
+                // 6 Navigation Items with symbol: icons & live counts
+                nav aria-label="Studio workspace navigation" display="flex" flex-direction="column" gap=4
+                  button press=setSection("all") padding="9px 12px" border-radius=9 background-color=(navSection == "all" ? "surface.raised" : "transparent") border-width=1 border-style="solid" border-color=(navSection == "all" ? "border.strong" : "transparent") testId="nav-ws-all"
+                    row justify-content="space-between" align-items="center" gap=8
+                      row gap=8 align-items="center"
+                        image "symbol:layers" width=15 height=15 color=(navSection == "all" ? "accent.primary" : "ink.secondary")
+                        text "All Apps" font-size=13 font-weight=(navSection == "all" ? 600 : 500) color=(navSection == "all" ? "ink.primary" : "ink.secondary")
+                      text `${totalApps}` font-family="Martian Mono" font-size=11 color="accent.primary"
+
+                  button press=setSection("website") padding="9px 12px" border-radius=9 background-color=(navSection == "website" ? "surface.raised" : "transparent") border-width=1 border-style="solid" border-color=(navSection == "website" ? "border.strong" : "transparent") testId="nav-ws-websites"
+                    row justify-content="space-between" align-items="center" gap=8
+                      row gap=8 align-items="center"
+                        image "symbol:link" width=15 height=15 color=(navSection == "website" ? "accent.primary" : "ink.secondary")
+                        text "Websites" font-size=13 font-weight=(navSection == "website" ? 600 : 500) color=(navSection == "website" ? "ink.primary" : "ink.secondary")
+                      text `${websiteCount}` font-family="Martian Mono" font-size=11 color="ink.secondary"
+
+                  button press=setSection("app") padding="9px 12px" border-radius=9 background-color=(navSection == "app" ? "surface.raised" : "transparent") border-width=1 border-style="solid" border-color=(navSection == "app" ? "border.strong" : "transparent") testId="nav-ws-apps"
+                    row justify-content="space-between" align-items="center" gap=8
+                      row gap=8 align-items="center"
+                        image "symbol:smartphone" width=15 height=15 color=(navSection == "app" ? "accent.primary" : "ink.secondary")
+                        text "Native Apps" font-size=13 font-weight=(navSection == "app" ? 600 : 500) color=(navSection == "app" ? "ink.primary" : "ink.secondary")
+                      text `${nativeAppCount}` font-family="Martian Mono" font-size=11 color="ink.secondary"
+
+                  button press=setSection("agent") padding="9px 12px" border-radius=9 background-color=(navSection == "agent" ? "surface.raised" : "transparent") border-width=1 border-style="solid" border-color=(navSection == "agent" ? "border.strong" : "transparent") testId="nav-ws-agents"
+                    row justify-content="space-between" align-items="center" gap=8
+                      row gap=8 align-items="center"
+                        image "symbol:sparkles" width=15 height=15 color=(navSection == "agent" ? "accent.primary" : "ink.secondary")
+                        text "AI Agents" font-size=13 font-weight=(navSection == "agent" ? 600 : 500) color=(navSection == "agent" ? "ink.primary" : "ink.secondary")
+                      text `${agentCount}` font-family="Martian Mono" font-size=11 color="ink.secondary"
+
+                  button press=setSection("game") padding="9px 12px" border-radius=9 background-color=(navSection == "game" ? "surface.raised" : "transparent") border-width=1 border-style="solid" border-color=(navSection == "game" ? "border.strong" : "transparent") testId="nav-ws-games"
+                    row justify-content="space-between" align-items="center" gap=8
+                      row gap=8 align-items="center"
+                        image "symbol:star" width=15 height=15 color=(navSection == "game" ? "accent.primary" : "ink.secondary")
+                        text "Games" font-size=13 font-weight=(navSection == "game" ? 600 : 500) color=(navSection == "game" ? "ink.primary" : "ink.secondary")
+                      text `${gameCount}` font-family="Martian Mono" font-size=11 color="ink.secondary"
+
+                  button press=setSection("factory") padding="9px 12px" border-radius=9 background-color=(navSection == "factory" ? "surface.raised" : "transparent") border-width=1 border-style="solid" border-color=(navSection == "factory" ? "border.strong" : "transparent") testId="nav-ws-factory"
+                    row justify-content="space-between" align-items="center" gap=8
+                      row gap=8 align-items="center"
+                        image "symbol:activity" width=15 height=15 color=(navSection == "factory" ? "accent.primary" : "ink.secondary")
+                        text "Factory Runs" font-size=13 font-weight=(navSection == "factory" ? 600 : 500) color=(navSection == "factory" ? "ink.primary" : "ink.secondary")
+                      text `${workspace.factoryRuns.length}` font-family="Martian Mono" font-size=11 color="accent.secondary"
+
+              // Plan & Factory Meter + User Menu at Foot
+              column gap=12
+                column padding=14 border-radius=11 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.subtle" gap=8 testId="sidebar-plan-meter"
+                  row justify-content="space-between" align-items="center"
+                    text "FACTORY LOOP" font-family="Martian Mono" font-size=10 font-weight=700 color="accent.primary"
+                    text `${factoryCount}F · ${liteCount}L` font-family="Martian Mono" font-size=10 color="ink.secondary"
+                  text `$${totalMonthlyUsd}/mo active fleet` font-size=13 font-weight=600 font-variant-numeric="tabular-nums" color="ink.primary"
+                  view height=6 border-radius=999 background-color="surface.sunken" overflow="hidden"
+                    view height=6 width="76%" background-image="linear-gradient(90deg, accent.primary 0%, accent.secondary 100%)"
+                  text `${totalPatches} verified patches shipped` font-family="Martian Mono" font-size=10 color="state.success"
+
+                column gap=6 padding-top=10 border-top="1px solid border.subtle"
+                  link href=path("account") text-decoration="none" padding="7px 10px" border-radius=8 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.subtle" display="flex" justify-content="space-between" align-items="center" testId="sidebar-account-link"
+                    column gap=1
+                      text (signedIn and accountName != "" ? accountName : "Studio Operator") font-size=13 font-weight=600 color="ink.primary"
+                      text (signedIn ? "Synced to Convex" : "Sign in to sync") font-family="Martian Mono" font-size=10 color="accent.secondary"
+                    text "→" color="ink.secondary"
+                  row gap=8 justify-content="space-between"
+                    link href=path("credentials") text-decoration="none" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                      text "API Keys"
+                    link href=path("docs") text-decoration="none" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                      text "Docs"
+                    link href=path("pricing") text-decoration="none" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                      text "Plans"
+
+          // CENTER + RIGHT WORKSPACE AREA
+          column flex=1 min-width=0 min-height=0
+            // SINGLE TOP BAR
+            header appearance="none" padding=(narrow ? "10px 14px" : "12px 22px") border-bottom="1px solid border.subtle" background-color="surface.overlay" backdrop-filter="blur(14px) saturate(1.25)" display="flex" align-items="center" justify-content="space-between" gap=12 flex-wrap="wrap" testId="workspace-topbar"
+              row gap=10 align-items="center"
+                if narrow
+                  link href=path("home") display="flex" align-items="center" gap=6 text-decoration="none" aria-label="Disposabl App Studio home"
+                    StudioBrandMark(size=24)
+                h1 font-family="Sora" font-weight=700 font-size=(narrow ? 16 : 18) color="ink.primary" margin=0
+                  text (navSection == "factory" ? "Studio / Factory Runs" : navSection == "all" ? "Studio / Fleet" : `Studio / ${kindLabel(navSection)}s`)
+              row gap=10 align-items="center" flex=1 justify-content="flex-end" min-width=200
+                if not narrow
+                  input type="search" value=query input=editQuery placeholder=t("studio.workspace.searchPlaceholder") aria-label="Search studio apps" padding="8px 12px" border-radius=9 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" font-size=13 width=270 testId="workspace-search"
+                  select value=planFilter change=setPlanFilter aria-label="Filter by plan" padding="8px 10px" border-radius=9 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" font-size=13 testId="workspace-plan-filter"
+                    option "All Plans" value="all"
+                    option "Factory ($99/mo)" value="factory"
+                    option "Lite ($5/mo)" value="lite"
+                button press=openCreate buttonStyle="bordered-prominent" testId="create-app-btn"
+                  text `+ ${t("studio.workspace.createApp")}`
+
+            // BODY: CENTER COLLECTION + RIGHT 396px INSPECTOR
+            row flex=1 min-height=0
+              if not narrow or narrowTab == "fleet" or narrowTab == "factory"
+                scroll flex=1 min-width=0 min-height=0 padding=(narrow ? 14 : 22)
+                  column gap=20 testId="workspace-main-column"
+                    if narrow
+                      row gap=8
+                        input type="search" value=query input=editQuery placeholder=t("studio.workspace.searchPlaceholder") aria-label="Search studio apps" padding="8px 12px" border-radius=9 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" font-size=13 flex=1 min-width=0 testId="workspace-search-mobile"
+                        select value=planFilter change=setPlanFilter aria-label="Filter by plan" padding="8px 8px" border-radius=9 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" font-size=12
+                          option "All" value="all"
+                          option "Factory" value="factory"
+                          option "Lite" value="lite"
+
+                    // 4 RECONCILED KPI SPARKLINE TILES
+                    view display="grid" grid-template-columns=(narrow ? "1fr 1fr" : "repeat(4, minmax(0, 1fr))") gap=12 testId="workspace-kpi-strip"
+                      column class=SurfaceCard padding=16 gap=8 testId="kpi-apps"
+                        row justify-content="space-between" align-items="center" flex-wrap="wrap" gap=4
+                          text "ACTIVE APPS" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                          text (failedAppsCount > 0 ? `${failedAppsCount} alert` : "healthy") font-family="Martian Mono" font-size=10 color=(failedAppsCount > 0 ? "state.danger" : "state.success")
+                        row justify-content="space-between" align-items="flex-end"
+                          column gap=2
+                            text `${totalApps}` font-family="Sora" font-weight=800 font-size=28 font-variant-numeric="tabular-nums" color="ink.primary" testId="kpi-apps-val"
+                            text `${liveAppsCount} live right now` font-size=11 color="ink.secondary"
+                          SparklineSvg(points="2,22 24,18 48,18 72,11 94,6", strokeColor="chart.series1", width=72, height=24)
+
+                      column class=SurfaceCard padding=16 gap=8 testId="kpi-targets"
+                        row justify-content="space-between" align-items="center" flex-wrap="wrap" gap=4
+                          text "TARGETS SHIPPED" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                          text "12 max/app" font-family="Martian Mono" font-size=10 color="accent.secondary"
+                        row justify-content="space-between" align-items="flex-end"
+                          column gap=2
+                            text `${totalTargets}` font-family="Sora" font-weight=800 font-size=28 font-variant-numeric="tabular-nums" color="ink.primary" testId="kpi-targets-val"
+                            text "web · native · agent" font-size=11 color="ink.secondary"
+                          SparklineSvg(points="2,20 24,17 48,13 72,9 94,4", strokeColor="chart.series2", width=72, height=24)
+
+                      column class=SurfaceCard padding=16 gap=8 testId="kpi-patches"
+                        row justify-content="space-between" align-items="center" flex-wrap="wrap" gap=4
+                          text "FACTORY PATCHES" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                          text "24/7 loop" font-family="Martian Mono" font-size=10 color="state.success"
+                        row justify-content="space-between" align-items="flex-end"
+                          column gap=2
+                            text `${totalPatches}` font-family="Sora" font-weight=800 font-size=28 font-variant-numeric="tabular-nums" color="state.success" testId="kpi-patches-val"
+                            text "bugs · CVEs · UX" font-size=11 color="ink.secondary"
+                          SparklineSvg(points="2,24 24,19 48,15 72,9 94,4", strokeColor="chart.series3", width=72, height=24)
+
+                      column class=SurfaceCard padding=16 gap=8 testId="kpi-spend"
+                        row justify-content="space-between" align-items="center" flex-wrap="wrap" gap=4
+                          text "MONTHLY SPEND" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                          text `${factoryCount}F · ${liteCount}L` font-family="Martian Mono" font-size=10 color="state.warning"
+                        row justify-content="space-between" align-items="flex-end"
+                          column gap=2
+                            text `$${totalMonthlyUsd}` font-family="Sora" font-weight=800 font-size=28 font-variant-numeric="tabular-nums" color="ink.primary" testId="kpi-spend-val"
+                            text "USD / month" font-size=11 color="ink.secondary"
+                          SparklineSvg(points="2,18 24,18 48,14 72,14 94,10", strokeColor="chart.series4", width=72, height=24)
+
+                    // LOADING / ERROR / EMPTY / POPULATED PRIMARY COLLECTION
+                    if workspacePending and workspace.apps.length == 0
+                      column class=SurfaceCard padding=36 align-items="center" gap=10 testId="workspace-loading"
+                        text t("studio.workspace.loading") font-family="Martian Mono" font-size=13 color="accent.secondary"
+                    else if workspaceFailed
+                      column class=SurfaceCard padding=28 gap=12 role="alert" testId="workspace-load-error"
+                        text "Could not sync workspace data." font-family="Sora" font-weight=700 font-size=16 color="state.danger"
+                        button press=onRetryLoad class=PrimaryButton
+                          text t("studio.auth.tryAgain")
+                    else if navSection == "factory" or (narrow and narrowTab == "factory")
+                      // FACTORY RUNS FEED VIEW
+                      column class=SurfaceCard overflow="hidden" testId="factory-runs-panel"
+                        row padding="14px 18px" border-bottom="1px solid border.subtle" justify-content="space-between" align-items="center"
+                          text `ALWAYS-ON FACTORY RUNS (${workspace.factoryRuns.length})` font-family="Martian Mono" font-size=11 font-weight=700 color="accent.primary"
+                          text "Bugs · Security CVEs · Behavior UX" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                        for run in workspace.factoryRuns key=run.id
+                          button press=selectApp(run.appSlug) padding="14px 18px" border-bottom="1px solid border.subtle" background-color=(effectiveSlug == run.appSlug ? "surface.sunken" : "surface.raised") border-width=0
+                            column gap=6 align-items="flex-start"
+                              row justify-content="space-between" align-items="center" width="100%" gap=8 flex-wrap="wrap"
+                                row gap=8 align-items="center"
+                                  text categoryLabel(run.category) font-family="Martian Mono" font-size=10 padding="2px 8px" border-radius=6 background-color="surface.sunken" color="accent.primary"
+                                  text run.appSlug font-family="Martian Mono" font-size=11 color="accent.secondary"
+                                row gap=8 align-items="center"
+                                  text run.timeLabel font-family="Martian Mono" font-size=10 color="ink.secondary"
+                                  StatusBadge(status=run.status)
+                              text run.title font-family="Sora" font-weight=600 font-size=14 color="ink.primary" text-align="start"
+                              text run.triggerSignal font-size=12 color="ink.secondary" text-align="start"
+                              text `${run.filesChanged} ${run.filesChanged == 1 ? "file" : "files"} · ${run.impactMetric}` font-family="Martian Mono" font-size=11 color="state.success"
+                    else if workspace.apps.length == 0
+                      // CLEARED EMPTY WORKSPACE STATE
+                      column class=SurfaceCard padding=40 align-items="center" gap=14 text-align="center" testId="workspace-empty-all"
+                        text t("studio.workspace.emptyAll") font-family="Sora" font-weight=700 font-size=18 color="ink.primary"
+                        text "Create a website, native app, AI agent, or game across 12 platforms, or restore the default production fleet." font-size=14 color="ink.secondary" max-width=440
+                        row gap=10 flex-wrap="wrap" justify-content="center"
+                          button press=openCreate class=PrimaryButton testId="empty-create-btn"
+                            text t("studio.workspace.createApp")
+                          button press=onReset class=SecondaryButton testId="empty-reset-btn"
+                            text t("studio.workspace.resetFleet")
+                    else if sortedApps.length == 0
+                      // FILTERED ZERO EMPTY STATE
+                      column class=SurfaceCard padding=36 align-items="center" gap=12 text-align="center" testId="workspace-empty-filtered"
+                        text t("studio.workspace.emptyFiltered") font-family="Sora" font-weight=700 font-size=16 color="ink.primary"
+                        text "Adjust your search term or clear active filters to view all studio apps." font-size=13 color="ink.secondary"
+                        button press=clearAllFilters class=SecondaryButton testId="clear-filters-btn"
+                          text t("studio.workspace.clearFilters")
+                    else
+                      // POPULATED FLEET COLLECTION TABLE
+                      column class=SurfaceCard overflow="hidden" testId="workspace-fleet-table"
+                        row padding="12px 16px" border-bottom="1px solid border.subtle" justify-content="space-between" align-items="center" gap=8 flex-wrap="wrap" background-color="surface.sunken"
+                          text `FLEET (${sortedApps.length} OF ${totalApps})` font-family="Martian Mono" font-size=11 font-weight=700 color="ink.secondary"
+                          row gap=6 align-items="center"
+                            text "Sort:" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                            button press=setSort("users") padding="4px 9px" border-radius=6 background-color=(sortField == "users" ? "surface.raised" : "transparent") border-width=1 border-style="solid" border-color=(sortField == "users" ? "border.strong" : "transparent") testId="sort-users"
+                              text "Users" font-family="Martian Mono" font-size=10 color="ink.primary"
+                            button press=setSort("patches") padding="4px 9px" border-radius=6 background-color=(sortField == "patches" ? "surface.raised" : "transparent") border-width=1 border-style="solid" border-color=(sortField == "patches" ? "border.strong" : "transparent") testId="sort-patches"
+                              text "Patches" font-family="Martian Mono" font-size=10 color="ink.primary"
+                            button press=setSort("latency") padding="4px 9px" border-radius=6 background-color=(sortField == "latency" ? "surface.raised" : "transparent") border-width=1 border-style="solid" border-color=(sortField == "latency" ? "border.strong" : "transparent") testId="sort-latency"
+                              text "Latency" font-family="Martian Mono" font-size=10 color="ink.primary"
+                            button press=setSort("name") padding="4px 9px" border-radius=6 background-color=(sortField == "name" ? "surface.raised" : "transparent") border-width=1 border-style="solid" border-color=(sortField == "name" ? "border.strong" : "transparent") testId="sort-name"
+                              text "Name" font-family="Martian Mono" font-size=10 color="ink.primary"
+
+                        for app in sortedApps key=app.id
+                          button press=selectApp(app.slug) padding="13px 16px" border-bottom="1px solid border.subtle" background-color=(effectiveSlug == app.slug ? "surface.sunken" : "surface.raised") border-width=0 testId=`fleet-row-${app.slug}`
+                            row justify-content="space-between" align-items="center" gap=12 width="100%"
+                              row gap=12 align-items="center" flex=1 min-width=0
+                                view width=4 height=32 border-radius=999 background-color=(effectiveSlug == app.slug ? "accent.primary" : "border.subtle")
+                                column gap=2 align-items="flex-start" min-width=0
+                                  row gap=8 align-items="center" flex-wrap="wrap"
+                                    text app.name font-family="Sora" font-weight=600 font-size=14 color="ink.primary"
+                                    text app.version font-family="Martian Mono" font-size=10 color="ink.secondary"
+                                    text (app.plan == "factory" ? "FACTORY" : "LITE") font-family="Martian Mono" font-size=9 padding="2px 6px" border-radius=5 background-color=(app.plan == "factory" ? "accent.primary" : "surface.sunken") color=(app.plan == "factory" ? "ink.on-accent" : "ink.secondary")
+                                  text `${kindLabel(app.kind)} · ${app.slug} · ${app.platforms.length} ${app.platforms.length == 1 ? "target" : "targets"} · ${app.region}` font-family="Martian Mono" font-size=11 color="ink.secondary" text-align="start"
+                              if not narrow
+                                row gap=18 align-items="center"
+                                  column align-items="flex-end" gap=1
+                                    text `${app.p50LatencyMs}ms` font-family="Martian Mono" font-size=12 font-variant-numeric="tabular-nums" color="ink.primary"
+                                    text `${app.patchesShipped} ${app.patchesShipped == 1 ? "patch" : "patches"}` font-family="Martian Mono" font-size=10 color="state.success"
+                                  StatusBadge(status=(liveSlug == app.slug and liveStage != "" ? liveStage : app.status))
+                              else
+                                StatusBadge(status=(liveSlug == app.slug and liveStage != "" ? liveStage : app.status))
+
+                    // BELOW COLLECTION: ACTIVITY FEED & FLEET TELEMETRY SVG CHART
+                    column class=SurfaceCard padding=18 gap=14 testId="workspace-telemetry-chart"
+                      row justify-content="space-between" align-items="center" flex-wrap="wrap" gap=8
+                        column gap=2
+                          text "FLEET DEPLOYMENTS & AUTONOMOUS HEALING TIMELINE" font-family="Martian Mono" font-size=11 font-weight=700 color="ink.primary"
+                          text "Multi-platform release velocity and Factory patch output across active apps" font-size=12 color="ink.secondary"
+                        row gap=12
+                          row gap=6 align-items="center"
+                            view width=8 height=8 border-radius=999 background-color="chart.series1"
+                            text "Factory Patches" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                          row gap=6 align-items="center"
+                            view width=8 height=8 border-radius=999 background-color="chart.series2"
+                            text "Target Builds" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                      svg width="100%" height=120 viewBox="0 0 680 120" aria-label="Fleet deployments and Factory patch volume chart"
+                        line x1=0 y1=30 x2=680 y2=30 stroke="border.subtle" stroke-width=1 stroke-dasharray="4 4"
+                        line x1=0 y1=70 x2=680 y2=70 stroke="border.subtle" stroke-width=1 stroke-dasharray="4 4"
+                        line x1=0 y1=108 x2=680 y2=108 stroke="border.subtle" stroke-width=1
+                        rect x=26 y=46 width=28 height=62 rx=4 fill="chart.series1"
+                        rect x=60 y=60 width=28 height=48 rx=4 fill="chart.series2"
+                        rect x=136 y=56 width=28 height=52 rx=4 fill="chart.series1"
+                        rect x=170 y=40 width=28 height=68 rx=4 fill="chart.series2"
+                        rect x=246 y=22 width=28 height=86 rx=4 fill="chart.series1"
+                        rect x=280 y=38 width=28 height=70 rx=4 fill="chart.series2"
+                        rect x=356 y=68 width=28 height=40 rx=4 fill="chart.series1"
+                        rect x=390 y=46 width=28 height=62 rx=4 fill="chart.series2"
+                        rect x=466 y=92 width=28 height=16 rx=4 fill="chart.series1"
+                        rect x=500 y=74 width=28 height=34 rx=4 fill="chart.series2"
+                        rect x=576 y=88 width=28 height=20 rx=4 fill="chart.series1"
+                        rect x=610 y=72 width=28 height=36 rx=4 fill="chart.series2"
+                        polyline points="40,42 150,52 260,18 370,64 480,88 590,82" fill="none" stroke="chart.series3" stroke-width=2.5 stroke-linecap="round"
+
+                      row justify-content="space-between" align-items="center" padding-top=8 border-top="1px solid border.subtle" flex-wrap="wrap" gap=8
+                        text `Recent deployments: ${workspace.deployments.length} logged` font-family="Martian Mono" font-size=11 color="ink.secondary"
+                        row gap=8
+                          button press=onReset disabled=busy padding="5px 10px" border-radius=7 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" font-family="Martian Mono" font-size=10 color="ink.secondary" testId="workspace-reset-btn"
+                            text t("studio.workspace.resetFleet")
+                          button press=onClear disabled=busy padding="5px 10px" border-radius=7 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" font-family="Martian Mono" font-size=10 color="ink.secondary" testId="workspace-clear-btn"
+                            text "Clear all"
+
+              // PERSISTENT RIGHT INSPECTOR (396px on Desktop) OR PUSHED TAB ON NARROW
+              if not narrow
+                scroll width="24.75rem" flex-shrink=0 min-height=0 border-left="1px solid border.subtle" background-color="surface.raised"
+                  match activeApp
+                    case some(app)
+                      AppInspectorPane(app=app, deployments=workspace.deployments, factoryRuns=workspace.factoryRuns, liveStage=(liveSlug == app.slug ? liveStage : ""), liveLogs=(liveSlug == app.slug ? liveLogs : []), busy=busy, notice=notice, onDeploy=onDeploy, onRollback=onRollback, onFactory=onFactory, onRequestDelete=requestDelete)
+                    case none
+                      column padding=28 gap=12
+                        text "SELECT AN APP" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                        text "Select an app from the fleet or create a new target to inspect deployments, telemetry, and Factory patches." font-size=14 color="ink.secondary"
+              else if narrowTab == "inspector"
+                scroll flex=1 min-height=0 background-color="surface.raised"
+                  match activeApp
+                    case some(app)
+                      AppInspectorPane(app=app, deployments=workspace.deployments, factoryRuns=workspace.factoryRuns, liveStage=(liveSlug == app.slug ? liveStage : ""), liveLogs=(liveSlug == app.slug ? liveLogs : []), busy=busy, notice=notice, onDeploy=onDeploy, onRollback=onRollback, onFactory=onFactory, onRequestDelete=requestDelete)
+                    case none
+                      column padding=24
+                        text t("studio.workspace.emptyAll") color="ink.secondary"
+
+            // NARROW (<900px) BOTTOM TAB BAR
+            if narrow
+              nav aria-label="Workspace mobile tabs" display="grid" grid-template-columns="repeat(4, 1fr)" border-top="1px solid border.subtle" background-color="surface.sunken" padding="8px 6px" testId="workspace-mobile-tabs"
+                button press=setNarrowTab("fleet") padding="6px 4px" background-color="transparent" border-width=0 testId="mob-tab-fleet"
+                  column align-items="center" gap=2
+                    text "Fleet" font-family="Martian Mono" font-size=11 font-weight=700 color=(narrowTab == "fleet" ? "accent.primary" : "ink.secondary")
+                button press=setNarrowTab("factory") padding="6px 4px" background-color="transparent" border-width=0 testId="mob-tab-factory"
+                  column align-items="center" gap=2
+                    text "Factory" font-family="Martian Mono" font-size=11 font-weight=700 color=(narrowTab == "factory" ? "accent.primary" : "ink.secondary")
+                button press=setNarrowTab("inspector") padding="6px 4px" background-color="transparent" border-width=0 testId="mob-tab-inspector"
+                  column align-items="center" gap=2
+                    text "Inspector" font-family="Martian Mono" font-size=11 font-weight=700 color=(narrowTab == "inspector" ? "accent.primary" : "ink.secondary")
+                link href=path("account") padding="6px 4px" text-decoration="none" text-align="center"
+                  text "Account" font-family="Martian Mono" font-size=11 font-weight=700 color="ink.secondary"
+
+      // =========================================================================
+      // CREATE APP MODAL DIALOG
+      // =========================================================================
+      dialog id="create-app-modal" aria-label="Create new Disposabl Studio app" padding=0 border-radius=16 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.strong" max-width="30rem" width="92%" testId="create-app-dialog"
+        view class=ChamferBeam
+        column padding=24 gap=16
+          row justify-content="space-between" align-items="center"
+            h2 font-family="Sora" font-weight=700 font-size=20 color="ink.primary" margin=0
+              text "Create Multi-Platform Target"
+            button press=closeCreate padding="4px 10px" border-radius=7 background-color="surface.sunken" border-width=0 color="ink.secondary" aria-label="Close modal" testId="create-close-btn"
+              text "✕"
+          column gap=6
+            text "App name" font-family="Martian Mono" font-size=11 color="ink.secondary"
+            input id="new-app-name" value=draftName input=editDraftName submit=submitCreate placeholder="e.g. Orbit Support Agent" aria-label="App name" padding="10px 12px" border-radius=9 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" testId="create-name-input"
+          view display="grid" grid-template-columns="1fr 1fr" gap=12
+            column gap=6
+              text "Workload type" font-family="Martian Mono" font-size=11 color="ink.secondary"
+              select value=draftKind change=setDraftKind aria-label="Workload type" padding="10px 10px" border-radius=9 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" testId="create-kind-select"
+                option "Website" value="website"
+                option "Native App" value="app"
+                option "AI Agent" value="agent"
+                option "Game" value="game"
+            column gap=6
+              text "Plan" font-family="Martian Mono" font-size=11 color="ink.secondary"
+              select value=draftPlan change=setDraftPlan aria-label="Plan" padding="10px 10px" border-radius=9 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" testId="create-plan-select"
+                option "Factory ($99/mo · Always-On)" value="factory"
+                option "Lite ($5/mo · Build & Ship)" value="lite"
+          column gap=6
+            text "Primary region" font-family="Martian Mono" font-size=11 color="ink.secondary"
+            select value=draftRegion change=setDraftRegion aria-label="Primary region" padding="10px 10px" border-radius=9 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary"
+              option "us-east-1 (Virginia)" value="us-east-1"
+              option "us-west-2 (Oregon)" value="us-west-2"
+              option "eu-central-1 (Frankfurt)" value="eu-central-1"
+              option "ap-northeast-1 (Tokyo)" value="ap-northeast-1"
+          if createError != ""
+            text createError color="state.danger" font-size=13 role="alert" testId="create-error"
+          row justify-content="flex-end" gap=10 padding-top=6
+            button press=closeCreate class=SecondaryButton
+              text "Cancel"
+            button press=submitCreate disabled=busy class=PrimaryButton testId="create-submit-btn"
+              text "Provision & Deploy"
+
+      // =========================================================================
+      // DELETE APP CONFIRMATION ALERTDIALOG
+      // =========================================================================
+      dialog id="delete-app-modal" role="alertdialog" aria-label="Confirm app deletion" testId="delete-confirm-dialog"
+        text `Delete ${confirmDeleteSlug}?`
+        text "This removes the app record, deployment history, and Factory runs from your workspace."
+        button commandfor="delete-app-modal" command="close" testId="delete-cancel-btn"
+          text "Cancel"
+        button press=confirmDelete commandfor="delete-app-modal" command="close" destructive=true testId="delete-confirm-btn"
+          text "Delete Permanently"

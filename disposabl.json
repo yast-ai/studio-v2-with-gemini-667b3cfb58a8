@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "web",
+    "android",
+    "ios",
+    "macos",
+    "linux",
+    "windows",
+    "api",
+    "mcp",
+    "cli",
+    "typescript-sdk",
+    "claude-plugin",
+    "codex-plugin"
+  ],
+  "features": [
+    "authentication"
+  ],
+  "appSlug": "studio-v2-with-gemini",
+  "serviceOrigin": "https://www.disposabl.dev",
+  "apiOrigin": "https://studio-v2-with-gemini.disposabl.xyz"
+}

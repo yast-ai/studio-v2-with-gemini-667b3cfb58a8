@@ -1,0 +1,66 @@
+test "landing page renders all sections and navigates into populated studio workspace" on web
+  size 1440x900
+  expect tree has "root"
+  expect tree has "hero-section"
+  expect tree has "hero-workbench"
+  expect tree has "bento-tile-1"
+  expect tree has "competitor-matrix"
+  expect tree missing "store-update-open"
+  tap "hero-cta-primary"
+  clock data
+  expect tree has "workspace-root"
+  expect tree has "workspace-sidebar"
+  expect tree has "workspace-kpi-strip"
+  expect tree has "workspace-fleet-table"
+  expect tree has "fleet-row-pulse-commerce-web"
+  expect tree has "fleet-row-vector-arena-game"
+  expect tree has "workspace-inspector"
+
+test "workspace recovers seeded failed app via Retry and runs Factory agent" on web
+  size 1440x900
+  at "/studio"
+  clock data
+  tap "fleet-row-vector-arena-game"
+  expect tree has "inspector-error-banner"
+  tap "inspector-retry-btn"
+  clock +2000
+  clock data
+  expect tree missing "inspector-error-banner"
+  tap "action-factory-cve"
+  clock +2000
+  clock data
+  expect tree has "inspector-notice"
+
+test "unknown studio app slug shows 404 state with recovery" on web
+  size 1440x900
+  at "/studio/nonexistent-target-404"
+  clock data
+  expect tree has "workspace-not-found"
+  tap "not-found-back-studio"
+  clock data
+  expect tree has "workspace-fleet-table"
+
+test "filtered empty state offers clear filters and restores fleet" on web
+  size 1440x900
+  at "/studio"
+  clock data
+  type "workspace-search" "zzz-no-match"
+  expect tree has "workspace-empty-filtered"
+  tap "clear-filters-btn"
+  expect tree has "workspace-fleet-table"
+
+test "mobile narrow workspace shows tabs and pushes inspector" on web
+  size 390x844
+  at "/studio"
+  clock data
+  expect tree has "workspace-mobile-tabs"
+  expect tree has "workspace-fleet-table"
+  tap "fleet-row-pulse-commerce-web"
+  expect tree has "workspace-inspector"
+
+test "pricing and docs routes load cleanly" on web
+  size 1440x900
+  at "/pricing"
+  expect tree has "page"
+  tap "nav-docs"
+  expect tree has "page"

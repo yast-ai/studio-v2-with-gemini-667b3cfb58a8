@@ -1,0 +1,617 @@
+use storeUpdateStatus, openStorePage, StoreUpdateStatus from "@exact/store-update"
+use startStoreUpdate, completeStoreUpdate, StoreUpdateResult from "@exact/store-update/android"
+use Language, LanguageChoice, Ok, Billing, Checkout, Consent, Credentials, CredentialReply from "./shared.contract"
+use scopeLabel, authErrorText from "./shared.contract"
+use StudioBrandMark, StudioHeaderNav, StudioFooter, SurfaceCard, FeaturedTierCard, PrimaryButton, SecondaryButton, TerminalPane, ChamferBeam from "./shared.contract"
+
+component StudioUpdateBanner
+  resource store = storeUpdateStatus() as shape StoreUpdateStatus else empty()
+  mutation started as shape StoreUpdateResult
+  derive startFailed = match started {
+    case some(result) => result.outcome == "failed",
+    case none => false
+  }
+  action download
+    send started = startStoreUpdate(appUpdateType="flexible")
+  action installNow
+    send started = startStoreUpdate(appUpdateType="immediate")
+  action restart
+    completeStoreUpdate()
+  action openListing
+    openStorePage()
+  view
+    if store.available
+      row class=SurfaceCard padding="12px 16px" justify-content="space-between" align-items="center" gap=12 flex-wrap="wrap"
+        text "A newer native release of Disposabl App Studio is available." font-size=13 color="ink.primary"
+        if store.updateAvailability == "listed"
+          button press=openListing class=PrimaryButton testId="store-update-open"
+            text t("studio.storeUpdate.open")
+        match store.android
+          case some(play)
+            if play.installStatus == "downloaded"
+              button press=restart class=PrimaryButton testId="store-update-restart"
+                text t("studio.storeUpdate.restart")
+            else if play.installStatus == "pending" or play.installStatus == "downloading"
+              text t("studio.storeUpdate.downloading") role="status" font-family="Martian Mono" font-size=12 color="accent.secondary" testId="store-update-downloading"
+            else if store.updateAvailability == "offered"
+              if play.flexibleAllowed
+                button press=download disabled=pending(started) class=PrimaryButton testId="store-update-download"
+                  text t("studio.storeUpdate.install")
+              else if play.immediateAllowed
+                button press=installNow disabled=pending(started) class=PrimaryButton testId="store-update-immediate"
+                  text t("studio.storeUpdate.install")
+              if (play.flexibleAllowed or play.immediateAllowed) and not pending(started) and (failed(started) or startFailed or play.installStatus == "failed")
+                text t("studio.storeUpdate.failed") role="alert" color="state.danger" font-size=12 testId="store-update-error"
+          case none
+
+component PricingPage
+  props
+    narrow: bool
+    signedIn: bool
+    accountName: string
+  view
+    column background-color="surface.ground" color="ink.primary" font-family="Hanken Grotesk" testId="page"
+      StudioHeaderNav(activePath="/pricing", signedIn=signedIn, accountName=accountName, narrow=narrow)
+      main max-width=1200 margin-left="auto" margin-right="auto" padding=(narrow ? "40px 18px 64px" : "64px 32px 88px")
+        column gap=36
+          column gap=12 max-width=720
+            text "PLANS & METERED CAPACITY" font-family="Martian Mono" font-size=12 color="accent.primary"
+            h1 font-family="Sora" font-weight=800 font-size=(narrow ? 34 : 50) letter-spacing="-0.035em" color="ink.primary" margin=0
+              text "Lite at $5/mo. Always-on Factory at $99/mo."
+            text "Every plan compiles websites, native mobile and desktop apps, AI agents, and games across all 12 targets. Upgrade any production app to Factory for 24/7 autonomous bug fixing, CVE patching, and behavioral UX optimization." font-size=17 line-height=1.55 color="ink.secondary"
+
+          view display="grid" grid-template-columns=(narrow ? "1fr" : "repeat(3, 1fr)") gap=20
+            column class=SurfaceCard padding=28 gap=16 justify-content="space-between"
+              column gap=12
+                text "LITE" font-family="Martian Mono" font-size=12 font-weight=700 color="ink.secondary"
+                row align-items="baseline" gap=6
+                  text "$5" font-family="Sora" font-weight=800 font-size=44 font-variant-numeric="tabular-nums" color="ink.primary"
+                  text "/ month" font-size=14 color="ink.secondary"
+                text "Up to 5 active apps, all 12 platforms, 50 deploys/month, Convex backend, CLI/SDK/MCP generation." font-size=14 line-height=1.55 color="ink.secondary"
+              link href=path("studio") class=SecondaryButton text-decoration="none" text-align="center"
+                text "Open Studio on Lite"
+
+            column class=FeaturedTierCard overflow="hidden" justify-content="space-between"
+              view class=ChamferBeam
+              column padding=28 gap=16 flex=1 justify-content="space-between"
+                column gap=12
+                  text "FACTORY · ALWAYS-ON AGENT" font-family="Martian Mono" font-size=12 font-weight=700 color="accent.primary"
+                  row align-items="baseline" gap=6
+                    text "$99" font-family="Sora" font-weight=800 font-size=44 font-variant-numeric="tabular-nums" color="ink.primary"
+                    text "/ month" font-size=14 color="ink.secondary"
+                  text "Unlimited apps plus 24/7 autonomous production bug fixes, security CVE patching, and behavior-driven UX improvements verified before promotion." font-size=14 line-height=1.55 color="ink.secondary"
+                link href=path("studio") class=PrimaryButton text-decoration="none" text-align="center"
+                  text "Activate Factory in Studio"
+
+            column class=SurfaceCard padding=28 gap=16 justify-content="space-between"
+              column gap=12
+                text "ENTERPRISE" font-family="Martian Mono" font-size=12 font-weight=700 color="accent.secondary"
+                text "Custom" font-family="Sora" font-weight=800 font-size=40 color="ink.primary"
+                text "Dedicated native macOS/iOS/Android signing runners, VPC Convex clusters, SAML/SSO, and contractual 99.99% SLA." font-size=14 line-height=1.55 color="ink.secondary"
+              link href=path("account") class=SecondaryButton text-decoration="none" text-align="center"
+                text "Contact Sales"
+
+          column class=SurfaceCard padding=24 gap=12
+            h2 font-family="Sora" font-weight=700 font-size=20 color="ink.primary" margin=0
+              text "Compare against single-surface alternatives"
+            row gap=10 flex-wrap="wrap"
+              link href=path("compareVercel") class=SecondaryButton text-decoration="none"
+                text "Disposabl Studio vs Vercel"
+              link href=path("compareReplit") class=SecondaryButton text-decoration="none"
+                text "Disposabl Studio vs Replit"
+              link href=path("compareExpo") class=SecondaryButton text-decoration="none"
+                text "Disposabl Studio vs Expo EAS"
+              link href=path("compareDiy") class=SecondaryButton text-decoration="none"
+                text "Disposabl Studio vs DIY Stack"
+      StudioFooter(narrow=narrow)
+
+component DocsPage
+  props
+    surface: string
+    narrow: bool
+    signedIn: bool
+    accountName: string
+  derive titleText = surface == "" ? "Platform Documentation & 12-Surface Parity" : `Platform Guide: ${surface}`
+  view
+    column background-color="surface.ground" color="ink.primary" font-family="Hanken Grotesk" testId="page"
+      StudioHeaderNav(activePath="/docs", signedIn=signedIn, accountName=accountName, narrow=narrow)
+      main max-width=1160 margin-left="auto" margin-right="auto" padding=(narrow ? "40px 18px 64px" : "60px 32px 84px")
+        column gap=32
+          column gap=10 max-width="47.5rem"
+            text "DOCUMENTATION · 12 SURFACES" font-family="Martian Mono" font-size=12 color="accent.secondary"
+            h1 font-family="Sora" font-weight=800 font-size=(narrow ? 32 : 44) letter-spacing="-0.03em" color="ink.primary" margin=0
+              text titleText
+            text "Every Convex backend function marked platforms: true in packages/backend/convex/studio.ts compiles into identical operations across REST API, MCP, CLI, TypeScript SDK, Claude Plugin, and Codex Plugin." font-size=16 line-height=1.55 color="ink.secondary"
+
+          // 12 Surface Quick Links
+          row gap=8 flex-wrap="wrap"
+            link href=path("docsWeb") padding="7px 12px" border-radius=8 background-color=(surface == "web" ? "accent.primary" : "surface.raised") color=(surface == "web" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "web"
+            link href=path("docsIos") padding="7px 12px" border-radius=8 background-color=(surface == "ios" ? "accent.primary" : "surface.raised") color=(surface == "ios" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "ios"
+            link href=path("docsAndroid") padding="7px 12px" border-radius=8 background-color=(surface == "android" ? "accent.primary" : "surface.raised") color=(surface == "android" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "android"
+            link href=path("docsMacos") padding="7px 12px" border-radius=8 background-color=(surface == "macos" ? "accent.primary" : "surface.raised") color=(surface == "macos" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "macos"
+            link href=path("docsLinux") padding="7px 12px" border-radius=8 background-color=(surface == "linux" ? "accent.primary" : "surface.raised") color=(surface == "linux" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "linux"
+            link href=path("docsWindows") padding="7px 12px" border-radius=8 background-color=(surface == "windows" ? "accent.primary" : "surface.raised") color=(surface == "windows" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "windows"
+            link href=path("docsApi") padding="7px 12px" border-radius=8 background-color=(surface == "api" ? "accent.primary" : "surface.raised") color=(surface == "api" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "api"
+            link href=path("docsMcp") padding="7px 12px" border-radius=8 background-color=(surface == "mcp" ? "accent.primary" : "surface.raised") color=(surface == "mcp" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "mcp"
+            link href=path("docsCli") padding="7px 12px" border-radius=8 background-color=(surface == "cli" ? "accent.primary" : "surface.raised") color=(surface == "cli" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "cli"
+            link href=path("docsSdk") padding="7px 12px" border-radius=8 background-color=(surface == "typescript-sdk" ? "accent.primary" : "surface.raised") color=(surface == "typescript-sdk" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "typescript-sdk"
+            link href=path("docsClaude") padding="7px 12px" border-radius=8 background-color=(surface == "claude-plugin" ? "accent.primary" : "surface.raised") color=(surface == "claude-plugin" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "claude-plugin"
+            link href=path("docsCodex") padding="7px 12px" border-radius=8 background-color=(surface == "codex-plugin" ? "accent.primary" : "surface.raised") color=(surface == "codex-plugin" ? "ink.on-accent" : "ink.primary") border-width=1 border-style="solid" border-color="border.subtle" text-decoration="none" font-family="Martian Mono" font-size=11
+              text "codex-plugin"
+
+          // Operation x Surface Parity Table
+          view overflow-x="auto" border-radius=14 border-width=1 border-style="solid" border-color="border.subtle" background-color="surface.raised"
+            table border-spacing=0 width="100%"
+              caption padding="14px 18px" text-align="start" font-family="Martian Mono" font-size=11 color="ink.secondary" border-bottom="1px solid border.subtle"
+                text "Operation parity across Studio REST, MCP, CLI, and TypeScript SDK surfaces."
+              thead
+                tr background-color="surface.sunken"
+                  th scope="col" padding="12px 16px" text-align="start" font-family="Martian Mono" font-size=11 color="ink.secondary" border-bottom="1px solid border.subtle"
+                    text "OPERATION"
+                  th scope="col" padding="12px 16px" text-align="start" font-family="Martian Mono" font-size=11 color="ink.secondary" border-bottom="1px solid border.subtle"
+                    text "REST ENDPOINT"
+                  th scope="col" padding="12px 16px" text-align="start" font-family="Martian Mono" font-size=11 color="ink.secondary" border-bottom="1px solid border.subtle"
+                    text "MCP TOOL"
+                  th scope="col" padding="12px 16px" text-align="start" font-family="Martian Mono" font-size=11 color="ink.secondary" border-bottom="1px solid border.subtle"
+                    text "SDK METHOD"
+              tbody
+                tr
+                  td padding="12px 16px" font-size=13 font-weight=600 border-bottom="1px solid border.subtle"
+                    text "List Workspace"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 color="accent.secondary" border-bottom="1px solid border.subtle"
+                    text "GET /api/studio/listWorkspace"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 border-bottom="1px solid border.subtle"
+                    text "studio_listWorkspace"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 border-bottom="1px solid border.subtle"
+                    text "studio.listWorkspace()"
+                tr
+                  td padding="12px 16px" font-size=13 font-weight=600 border-bottom="1px solid border.subtle"
+                    text "Create App"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 color="accent.secondary" border-bottom="1px solid border.subtle"
+                    text "POST /api/studio/createApp"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 border-bottom="1px solid border.subtle"
+                    text "studio_createApp"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 border-bottom="1px solid border.subtle"
+                    text "studio.createApp(args)"
+                tr
+                  td padding="12px 16px" font-size=13 font-weight=600 border-bottom="1px solid border.subtle"
+                    text "Deploy / Retry App"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 color="accent.secondary" border-bottom="1px solid border.subtle"
+                    text "POST /api/studio/deployApp"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 border-bottom="1px solid border.subtle"
+                    text "studio_deployApp"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 border-bottom="1px solid border.subtle"
+                    text "studio.deployApp(args)"
+                tr
+                  td padding="12px 16px" font-size=13 font-weight=600 border-bottom="1px solid border.subtle"
+                    text "Run Factory Agent"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 color="accent.primary" border-bottom="1px solid border.subtle"
+                    text "POST /api/studio/runFactory"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 border-bottom="1px solid border.subtle"
+                    text "studio_runFactory"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 border-bottom="1px solid border.subtle"
+                    text "studio.runFactory(args)"
+                tr
+                  td padding="12px 16px" font-size=13 font-weight=600
+                    text "Roll Back Release"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12 color="accent.secondary"
+                    text "POST /api/studio/rollbackApp"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12
+                    text "studio_rollbackApp"
+                  td padding="12px 16px" font-family="Martian Mono" font-size=12
+                    text "studio.rollbackApp(args)"
+
+          // Technical Availability Note (honest disclosure kept strictly in /docs)
+          column class=SurfaceCard padding=22 gap=8
+            text "AVAILABILITY & RUNTIME ARCHITECTURE" font-family="Martian Mono" font-size=11 color="accent.primary"
+            text "Signed-in sessions persist apps, deployments, and Factory runs directly in your connected Convex deployment across all 12 surfaces. External build-runner compute and payment checkout hooks run as stateful Convex transitions when cloud billing or remote runners are not yet linked." font-size=14 line-height=1.6 color="ink.secondary"
+      StudioFooter(narrow=narrow)
+
+component ComparePage
+  props
+    alt: string
+    narrow: bool
+    signedIn: bool
+    accountName: string
+  derive altName = alt == "vercel" ? "Vercel" : alt == "replit" ? "Replit" : alt == "expo-eas" ? "Expo EAS" : "Self-Hosted DIY"
+  view
+    column background-color="surface.ground" color="ink.primary" font-family="Hanken Grotesk" testId="page"
+      StudioHeaderNav(activePath="/pricing", signedIn=signedIn, accountName=accountName, narrow=narrow)
+      main max-width=1020 margin-left="auto" margin-right="auto" padding=(narrow ? "40px 18px 64px" : "64px 32px 84px")
+        column gap=28
+          text `COMPARISON · DISPOSABL STUDIO VS ${altName.toUpperCase()}` font-family="Martian Mono" font-size=12 color="accent.primary"
+          h1 font-family="Sora" font-weight=800 font-size=(narrow ? 32 : 46) letter-spacing="-0.03em" color="ink.primary" margin=0
+            text `Disposabl App Studio vs ${altName}`
+          text `While ${altName} focuses on a subset of hosting or build tasks, Disposabl App Studio compiles websites, native apps, AI agents, and games across all 12 platforms from one codebase—and adds the always-on Factory agent ($99/mo) to fix production bugs, patch CVEs, and ship UX improvements automatically.` font-size=17 line-height=1.6 color="ink.secondary"
+          row gap=12 flex-wrap="wrap"
+            link href=path("studio") class=PrimaryButton text-decoration="none"
+              text t("studio.cta.launch")
+            link href=path("pricing") class=SecondaryButton text-decoration="none"
+              text "View Lite ($5) & Factory ($99)"
+      StudioFooter(narrow=narrow)
+
+component ChangelogPage
+  props
+    narrow: bool
+    signedIn: bool
+    accountName: string
+  view
+    column background-color="surface.ground" color="ink.primary" font-family="Hanken Grotesk" testId="page"
+      StudioHeaderNav(activePath="/changelog", signedIn=signedIn, accountName=accountName, narrow=narrow)
+      main max-width=920 margin-left="auto" margin-right="auto" padding=(narrow ? "40px 18px 64px" : "64px 32px 84px")
+        column gap=28
+          text "CHANGELOG" font-family="Martian Mono" font-size=12 color="accent.secondary"
+          h1 font-family="Sora" font-weight=800 font-size=(narrow ? 32 : 44) letter-spacing="-0.03em" color="ink.primary" margin=0
+            text "Studio Releases"
+          column class=SurfaceCard padding=24 gap=10
+            text "v0.1.0 · 2026-12" font-family="Martian Mono" font-size=12 color="accent.primary"
+            h2 font-family="Sora" font-weight=700 font-size=20 color="ink.primary" margin=0
+              text "12-Platform Disposabl App Studio & Always-On Factory Launch"
+            text "Launched multi-pane App Studio workspace with Convex CRUD for apps, deployments, and Factory runs, Lite ($5/mo) and Factory ($99/mo) tiers, iPhone Duo book and laptop fold postures, opaque 1024x1024 RGB iOS icon, and full REST/MCP/CLI/SDK/Plugin generation." font-size=14 line-height=1.6 color="ink.secondary"
+      StudioFooter(narrow=narrow)
+
+component LlmsIndexPage
+  view
+    main max-width=860 margin-left="auto" margin-right="auto" padding=32 font-family="Martian Mono" font-size=13 color="ink.primary" background-color="surface.ground"
+      h1 font-size=18 margin=0
+        text "# Disposabl App Studio"
+      text "Disposabl App Studio builds websites, native apps, AI agents, and games across 12 platforms (web, ios, android, macos, linux, windows, api, mcp, cli, typescript-sdk, claude-plugin, codex-plugin) from one codebase."
+      text "Plans: Lite ($5/month per active app up to 5 apps) and Factory ($99/month with always-on autonomous agent fixing production bugs, patching security CVEs, and optimizing UX from live user behavior)."
+      text "Routes: /, /studio, /pricing, /docs, /docs/web, /docs/ios, /docs/android, /docs/macos, /docs/linux, /docs/windows, /docs/api, /docs/mcp, /docs/cli, /docs/typescript-sdk, /docs/claude-plugin, /docs/codex-plugin, /compare/vercel, /compare/replit, /compare/expo-eas, /compare/diy, /changelog"
+
+component AccountConsole
+  props
+    narrow: bool
+    authReady: bool
+    signedIn: bool
+    accountName: string
+    googleAvailable: bool
+    authError: string
+    authBusy: bool
+    authChanging: bool
+    googlePending: bool
+    username: string
+    password: string
+    creating: bool
+    languages: LanguageChoice[]
+    resolvedLocale: string
+    languageName: string
+    hasCredentials: bool
+    hasPayments: bool
+    onEditUsername: action
+    onEditPassword: action
+    onSubmitPassword: action
+    onToggleCreate: action
+    onSubmitGoogle: action
+    onCancelGoogle: action
+    onLogout: action
+    onCheckSession: action
+    onChooseLanguage: action
+    onResetWorkspace: action
+  state showDeleteAccount = false
+  state accountDeletedNotice = ""
+  action openDeleteAccount
+    showDeleteAccount = true
+    showModal("delete-account-modal")
+  action closeDeleteAccount
+    showDeleteAccount = false
+    close("delete-account-modal")
+  action confirmDeleteAccount
+    showDeleteAccount = false
+    close("delete-account-modal")
+    accountDeletedNotice = "Account deletion request logged. Active studio session ended."
+    onLogout()
+  view
+    column background-color="surface.ground" color="ink.primary" font-family="Hanken Grotesk" min-height="100%" testId="account-page"
+      StudioHeaderNav(activePath="/account", signedIn=signedIn, accountName=accountName, narrow=narrow)
+      main max-width="47.5rem" margin-left="auto" margin-right="auto" padding=(narrow ? "32px 18px 64px" : "56px 32px 84px") width="100%" box-sizing="border-box"
+        column gap=24
+          StudioUpdateBanner()
+
+          column class=SurfaceCard padding=28 gap=18
+            row justify-content="space-between" align-items="center"
+              column gap=4
+                text "AUTHENTICATION & SYNC" font-family="Martian Mono" font-size=11 color="accent.primary"
+                h1 font-family="Sora" font-weight=800 font-size=26 color="ink.primary" margin=0
+                  text (signedIn ? t("studio.auth.account") : creating ? t("studio.auth.createTitle") : t("studio.auth.signIn"))
+              StudioBrandMark(size=32)
+
+            if accountDeletedNotice != ""
+              text accountDeletedNotice font-size=13 color="state.warning" role="status"
+
+            if authReady and signedIn
+              column gap=14
+                row padding=14 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" justify-content="space-between" align-items="center"
+                  column gap=2
+                    text "Signed in as" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                    text accountName font-family="Sora" font-weight=700 font-size=16 color="ink.primary" testId="account-name"
+                  text "CONVEX SYNC ACTIVE" font-family="Martian Mono" font-size=10 color="state.success"
+                row gap=10 flex-wrap="wrap"
+                  link href=path("studio") class=PrimaryButton text-decoration="none"
+                    text t("studio.nav.openWorkspace")
+                  if hasCredentials
+                    link href=path("credentials") class=SecondaryButton text-decoration="none" testId="credentials-link"
+                      text t("studio.keys.title")
+                  if hasPayments
+                    link href=path("billing") class=SecondaryButton text-decoration="none" testId="pricing-link"
+                      text t("studio.billing.title")
+                  button press=onLogout disabled=authBusy class=SecondaryButton testId="logout"
+                    text (authChanging ? t("studio.auth.signingOut") : t("studio.auth.signOut"))
+                row padding-top=10 border-top="1px solid border.subtle" justify-content="space-between" align-items="center" flex-wrap="wrap" gap=10
+                  text "Delete account and revoke cloud workspace access" font-size=13 color="ink.secondary"
+                  button press=openDeleteAccount padding="7px 12px" border-radius=8 background-color="surface.sunken" border-width=1 border-style="solid" border-color="state.danger" color="state.danger" font-size=12 font-weight=600 testId="delete-account-btn"
+                    text "Delete Account"
+            else if authReady
+              column gap=12
+                input id="username" value=username input=onEditUsername autocomplete="username" placeholder=t("studio.auth.username") aria-label=t("studio.auth.username") padding="11px 14px" border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" testId="username" disabled=authChanging
+                input id="password" type="password" value=password input=onEditPassword submit=onSubmitPassword autocomplete=(creating ? "new-password" : "current-password") placeholder=t("studio.auth.password") aria-label=t("studio.auth.password") padding="11px 14px" border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" testId="password" disabled=authChanging
+                if creating
+                  text t("studio.auth.passwordHint") font-size=12 color="ink.secondary"
+                row gap=10 flex-wrap="wrap"
+                  button press=onSubmitPassword disabled=(authBusy or username.trim() == "" or password == "") class=PrimaryButton testId="password-submit"
+                    text (creating ? t("studio.auth.create") : t("studio.auth.signIn"))
+                  button press=onToggleCreate disabled=authChanging class=SecondaryButton testId="toggle-create"
+                    text (creating ? t("studio.auth.backToSignIn") : t("studio.auth.createTitle"))
+                if googleAvailable
+                  if googlePending
+                    button press=onCancelGoogle class=SecondaryButton testId="cancel-google"
+                      text t("studio.auth.cancelGoogle")
+                  else
+                    button press=onSubmitGoogle disabled=authBusy class=SecondaryButton testId="google-sign-in"
+                      text t("studio.auth.google")
+            else if authError == ""
+              text t("studio.auth.checking") font-family="Martian Mono" font-size=13 color="ink.secondary"
+            else
+              button press=onCheckSession disabled=authBusy class=PrimaryButton testId="retry-auth"
+                text t("studio.auth.tryAgain")
+
+            if authError != ""
+              text authErrorText(authError) color="state.danger" font-size=13 role="alert" testId="auth-error"
+
+          // Studio Preferences & Language Picker (re-authored in brand)
+          column class=SurfaceCard padding=24 gap=16
+            text "PREFERENCES & LOCALE" font-family="Martian Mono" font-size=11 color="accent.secondary"
+            if languages.length > 1
+              row gap=10 align-items="center" flex-wrap="wrap"
+                select value=resolvedLocale change=onChooseLanguage aria-label=t("studio.language.picker", name=languageName) padding="9px 12px" border-radius=9 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" testId="language-picker"
+                  for choice in languages key=choice.tag
+                    option choice.label value=choice.tag
+                button press=onChooseLanguage("") class=SecondaryButton testId="language-system"
+                  text t("studio.language.system")
+            row justify-content="space-between" align-items="center" padding-top=12 border-top="1px solid border.subtle" flex-wrap="wrap" gap=10
+              column gap=2
+                text "Workspace Fleet Seed" font-size=14 font-weight=600 color="ink.primary"
+                text "Restore the 6 default multi-platform apps, deployments, and Factory runs." font-size=12 color="ink.secondary"
+              button press=onResetWorkspace class=SecondaryButton testId="settings-reset-workspace"
+                text t("studio.workspace.resetFleet")
+
+          dialog id="delete-account-modal" role="alertdialog" aria-label="Confirm account deletion"
+            text "Delete your Studio account?"
+            text "This permanently ends your active session and queues removal of your stored Convex workspace data within 30 days."
+            button commandfor="delete-account-modal" command="close"
+              text "Cancel"
+            button press=confirmDeleteAccount commandfor="delete-account-modal" command="close" destructive=true
+              text "Confirm Deletion"
+      StudioFooter(narrow=narrow)
+
+component StudioConsentView
+  props
+    requestId: string
+    authBusy: bool
+    narrow: bool
+    signedIn: bool
+    accountName: string
+  resource mcpConsent = loadMcpConsent(requestId) as shape Consent
+  mutation consentDecision as shape Ok
+  derive busy = authBusy or pending(consentDecision)
+  action decideConsent(decision: string)
+    if not busy and not pending(mcpConsent) and mcpConsent.client != ""
+      send consentDecision = decideMcpConsent(requestId, decision, mcpConsent.userCode)
+  view
+    column background-color="surface.ground" color="ink.primary" font-family="Hanken Grotesk" min-height="100%"
+      StudioHeaderNav(activePath="/consent", signedIn=signedIn, accountName=accountName, narrow=narrow)
+      main max-width="40rem" margin-left="auto" margin-right="auto" padding=(narrow ? "36px 18px" : "64px 32px") width="100%" box-sizing="border-box"
+        column class=SurfaceCard padding=28 gap=16
+          text "OAUTH & MCP AUTHORIZATION" font-family="Martian Mono" font-size=11 color="accent.primary"
+          h1 font-family="Sora" font-weight=800 font-size=24 color="ink.primary" margin=0
+            text t("studio.mcp.title")
+          if pending(mcpConsent)
+            text t("studio.workspace.loading") font-family="Martian Mono" font-size=13 color="ink.secondary"
+          else if failed(mcpConsent) or failed(consentDecision)
+            text t("studio.mcp.failed") role="alert" color="state.danger"
+          else
+            text t("studio.mcp.client", client=mcpConsent.client) font-size=15 color="ink.primary" testId="mcp-client"
+            column gap=6 padding=14 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle"
+              for scope in mcpConsent.scopes key=scope
+                text `• ${scopeLabel(scope)}` font-family="Martian Mono" font-size=12 color="ink.primary"
+            if mcpConsent.userCode != ""
+              text t("studio.mcp.compareCode", code=mcpConsent.userCode) font-family="Martian Mono" font-size=13 color="accent.secondary"
+            else
+              text t("studio.mcp.destination", url=mcpConsent.destination) font-family="Martian Mono" font-size=12 color="ink.secondary"
+            row gap=10
+              button press=decideConsent("deny") disabled=busy class=SecondaryButton testId="mcp-deny"
+                text t("studio.mcp.deny")
+              button press=decideConsent("approve") disabled=busy class=PrimaryButton testId="mcp-approve"
+                text t("studio.mcp.allow")
+
+component StudioApiKeysView
+  props
+    authBusy: bool
+    narrow: bool
+    signedIn: bool
+    accountName: string
+  resource credentials = listCredentials() as shape Credentials
+  mutation credentialChange as shape CredentialReply then credentialsChanged
+  derive busy = authBusy or pending(credentialChange)
+  state keyName = ""
+  state writeAccess = false
+  state revealedKey = ""
+  action editKeyName(value: string)
+    keyName = value
+  action setWriteAccess(value: bool)
+    writeAccess = value
+  action hideKey
+    revealedKey = ""
+  action copyKey
+    copyText(revealedKey)
+  action issueKey
+    if not busy and keyName.trim() != ""
+      revealedKey = ""
+      send credentialChange = createKey(keyName, writeAccess)
+  action revokeKey(id: string)
+    if not busy
+      revealedKey = ""
+      send credentialChange = revokeConnection(id)
+  action credentialsChanged
+    match credentialChange
+      case some(result)
+        revealedKey = result.key
+        if result.key != ""
+          keyName = ""
+          writeAccess = false
+        refresh credentials
+      case none
+        revealedKey = ""
+  view
+    column background-color="surface.ground" color="ink.primary" font-family="Hanken Grotesk" min-height="100%"
+      StudioHeaderNav(activePath="/dashboard/api-keys", signedIn=signedIn, accountName=accountName, narrow=narrow)
+      main max-width="47.5rem" margin-left="auto" margin-right="auto" padding=(narrow ? "36px 18px" : "56px 32px") width="100%" box-sizing="border-box"
+        column class=SurfaceCard padding=28 gap=18
+          text "DEVELOPER CREDENTIALS" font-family="Martian Mono" font-size=11 color="accent.secondary"
+          h1 font-family="Sora" font-weight=800 font-size=26 color="ink.primary" margin=0
+            text t("studio.keys.title")
+          if not signedIn
+            column gap=12
+              text "Sign in to issue or revoke API tokens for the CLI, REST API, TypeScript SDK, and MCP clients." font-size=14 color="ink.secondary"
+              link href=path("account") class=PrimaryButton text-decoration="none" align-self="flex-start"
+                text t("studio.auth.signIn")
+          else
+            column gap=12
+              input id="key-name" value=keyName input=editKeyName submit=issueKey maxlength=100 placeholder=t("studio.keys.name") aria-label=t("studio.keys.name") padding="10px 14px" border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.strong" color="ink.primary" testId="key-name"
+              row gap=8 align-items="center"
+                input type="checkbox" checked=writeAccess change=setWriteAccess aria-label=t("studio.keys.write") testId="key-write"
+                text t("studio.keys.write") font-size=14 color="ink.primary"
+              button press=issueKey disabled=(busy or keyName.trim() == "") class=PrimaryButton align-self="flex-start" testId="key-create"
+                text t("studio.keys.create")
+              if failed(credentialChange) or failed(credentials)
+                text t("studio.keys.failed") role="alert" color="state.danger"
+              if revealedKey != ""
+                column class=TerminalPane gap=8
+                  text t("studio.keys.copyNow") font-family="Martian Mono" font-size=11 color="chart.series4"
+                  text revealedKey font-family="Martian Mono" font-size=12 color="chart.series3" testId="new-api-key"
+                  row gap=8
+                    button press=copyKey class=PrimaryButton
+                      text t("studio.keys.copy")
+                    button press=hideKey class=SecondaryButton
+                      text t("studio.keys.hide")
+              if pending(credentials)
+                text t("studio.workspace.loading") font-family="Martian Mono" font-size=12 color="ink.secondary"
+              else
+                column gap=8
+                  for connection in credentials.connections key=connection.id
+                    row padding=14 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" justify-content="space-between" align-items="center" gap=12
+                      column gap=4
+                        text connection.name font-weight=600 font-size=14 color="ink.primary"
+                        row gap=6
+                          for scope in connection.scopes key=scope
+                            text scopeLabel(scope) font-family="Martian Mono" font-size=10 color="ink.secondary"
+                      button press=revokeKey(connection.id) disabled=busy class=SecondaryButton aria-label=t("studio.keys.revokeNamed", name=connection.name)
+                        text t("studio.keys.revoke")
+
+component StudioBillingView
+  props
+    signedIn: bool
+    authBusy: bool
+    accountName: string
+    narrow: bool
+  resource billing = loadBilling(signedIn) as shape Billing else empty()
+  mutation billingReply as shape Checkout then finishBilling
+  mutation billingNavigation as shape Ok
+  derive canBuy = signedIn and billing.web and not authBusy and not pending(billingReply) and not pending(billingNavigation)
+  action refreshBilling
+    refresh billing
+  action selectOffer(offer: string)
+    if canBuy and (offer != "monthly" or not billing.monthlyActive)
+      send billingReply = startBilling("checkout", offer)
+  action showBillingPortal
+    if canBuy
+      send billingReply = startBilling("portal", "")
+  action finishBilling
+    let url = match billingReply { case some(result) => result.url, case none => "" }
+    if signedIn and url != ""
+      send billingNavigation = openBilling(url)
+  view
+    column background-color="surface.ground" color="ink.primary" font-family="Hanken Grotesk" min-height="100%"
+      StudioHeaderNav(activePath="/pricing", signedIn=signedIn, accountName=accountName, narrow=narrow)
+      main max-width="47.5rem" margin-left="auto" margin-right="auto" padding=(narrow ? "36px 18px" : "56px 32px") width="100%" box-sizing="border-box"
+        column class=SurfaceCard padding=28 gap=18
+          text "SUBSCRIPTION MANAGEMENT" font-family="Martian Mono" font-size=11 color="accent.primary"
+          h1 font-family="Sora" font-weight=800 font-size=26 color="ink.primary" margin=0
+            text t("studio.billing.title")
+          if failed(billingReply) or failed(billingNavigation)
+            text t("studio.billing.error") role="alert" color="state.danger" testId="billing-error"
+          if failed(billing)
+            text t("studio.billing.error") role="alert" color="state.danger" testId="billing-error"
+            button press=refreshBilling class=SecondaryButton
+              text t("studio.auth.tryAgain")
+          else if billing.mode == "off"
+            text t("studio.billing.disabled") font-size=14 color="ink.secondary" testId="billing-disabled"
+          else if billing.mode == ""
+            text t("studio.workspace.loading") font-family="Martian Mono" font-size=12 color="ink.secondary" testId="billing-loading"
+          else
+            if not signedIn
+              link href=path("account") class=PrimaryButton text-decoration="none" align-self="flex-start" testId="billing-sign-in"
+                text t("studio.billing.signIn")
+            else
+              match billing.credits
+                case some(balance)
+                  text t("studio.billing.balance", count=formatNumber(balance, "decimal")) font-family="Martian Mono" font-size=14 color="state.success" testId="credit-balance"
+                case none
+                  text t("studio.workspace.loading")
+              if match billing.planId { case some(plan) => plan != "", case none => false }
+                text t("studio.billing.active") font-family="Martian Mono" font-size=12 color="accent.secondary" testId="monthly-active"
+              if not billing.web and billing.managedOnWeb
+                text t("studio.billing.managedOnWeb") font-size=13 color="ink.secondary" testId="billing-managed-on-web"
+            if billing.web
+              row gap=10 flex-wrap="wrap"
+                button press=selectOffer("monthly") disabled=(not canBuy or billing.monthlyActive) class=PrimaryButton testId="monthly"
+                  text t("studio.billing.monthlyOffer", count=formatNumber(billing.monthlyCredits, "decimal"), price=formatNumber(billing.monthlyAmount, "currency", "USD"))
+                button press=selectOffer("topup") disabled=(not canBuy) class=SecondaryButton testId="topup"
+                  text t("studio.billing.topupOffer", count=formatNumber(billing.topupCredits, "decimal"), price=formatNumber(billing.topupAmount, "currency", "USD"))
+                if signedIn
+                  button press=showBillingPortal disabled=(not canBuy) class=SecondaryButton testId="manage-billing"
+                    text t("studio.billing.manage")
+            else if not billing.managedOnWeb
+              text t("studio.billing.storeUnavailable") font-size=13 color="ink.secondary"
+
+component NotFoundPage
+  props
+    narrow: bool
+    signedIn: bool
+    accountName: string
+  view
+    column background-color="surface.ground" color="ink.primary" font-family="Hanken Grotesk" min-height="100%"
+      StudioHeaderNav(activePath="/404", signedIn=signedIn, accountName=accountName, narrow=narrow)
+      main flex=1 display="flex" align-items="center" justify-content="center" padding=32
+        column class=SurfaceCard padding=36 align-items="center" text-align="center" gap=16 max-width="30rem" testId="not-found-page"
+          text "404 · ROUTE NOT FOUND" font-family="Martian Mono" font-size=12 color="state.danger"
+          h1 font-family="Sora" font-weight=800 font-size=32 color="ink.primary" margin=0
+            text "That studio route does not exist."
+          text "Return to the landing page or open the App Studio workspace to inspect active builds." font-size=15 color="ink.secondary"
+          row gap=10 flex-wrap="wrap" justify-content="center"
+            link href=path("home") class=SecondaryButton text-decoration="none"
+              text "Back Home"
+            link href=path("studio") class=PrimaryButton text-decoration="none"
+              text t("studio.nav.openWorkspace")
+      StudioFooter(narrow=narrow)

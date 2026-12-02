@@ -1,0 +1,922 @@
+use StudioBrandMark, StatusBadge, SparklineSvg, StudioHeaderNav, StudioFooter from "./shared.contract"
+use HeroAtmosphere, CtaAtmosphere, ArchAtmosphere, GridPaper, MockupFrame, SurfaceCard, FeaturedTierCard, PrimaryButton, SecondaryButton, MonoChip, TerminalPane, ChamferBeam from "./shared.contract"
+
+component LandingPage
+  props
+    narrow: bool
+    still: bool
+    signedIn: bool
+    accountName: string
+  // Hero interactive workbench state
+  state heroTab = "fleet"
+  state heroSelected = "pulse-commerce-web"
+  // Chapter 1: Interactive Factory incident runner
+  state incidentIdx = 0
+  state incidentStage = "ready"
+  // Chapter 2: Interactive Plan & Economics calculator
+  state calcApps = 4
+  state calcIncidents = 12
+  state calcPlan = "factory"
+  // Section 7: Developer surface code tabs
+  state devTab = "cli"
+  state copiedCmd = false
+  // Section 9: AEO FAQ accordion
+  state openFaq = 0
+
+  derive factoryHoursSaved = calcIncidents * 2.5
+  derive engValueSaved = round(factoryHoursSaved * 110)
+  derive monthlyBill = calcPlan == "factory" ? calcApps * 99 : calcApps * 5
+  derive netSavings = engValueSaved - monthlyBill
+
+  action setHeroTab(tab: string)
+    heroTab = tab
+  action selectHeroRow(slug: string)
+    heroSelected = slug
+  action pickIncident(idx: number)
+    incidentIdx = idx
+    incidentStage = "ready"
+  action advanceIncident
+    incidentStage = (
+      incidentStage == "ready" ? "analyzing" :
+      incidentStage == "analyzing" ? "patching" :
+      incidentStage == "patching" ? "verifying" :
+      incidentStage == "verifying" ? "shipped" :
+      "ready"
+    )
+  action stepCalcApps(delta: number)
+    calcApps = max(1, min(20, calcApps + delta))
+  action stepCalcIncidents(delta: number)
+    calcIncidents = max(2, min(40, calcIncidents + delta))
+  action setCalcPlan(plan: string)
+    calcPlan = plan
+  action setDevTab(tab: string)
+    devTab = tab
+  action copyQuickstart
+    copyText("bunx create-disposabl-app@latest my-studio-app --platforms web,ios,android,macos,linux,windows,api,mcp,cli,typescript-sdk,claude-plugin,codex-plugin")
+    copiedCmd = true
+  action toggleFaq(idx: number)
+    openFaq = (openFaq == idx ? -1 : idx)
+
+  view
+    column background-color="surface.ground" color="ink.primary" font-family="Hanken Grotesk" testId="page"
+      StudioHeaderNav(activePath="/", signedIn=signedIn, accountName=accountName, narrow=narrow)
+
+      main
+        // =========================================================================
+        // SECTION 1: HERO (Depth Layer #1: Dual radial glow + Masked grid + 560px Workbench)
+        // =========================================================================
+        section aria-labelledby="hero-heading" position="relative" overflow="hidden" testId="hero-section"
+          view class=HeroAtmosphere aria-hidden="true"
+          view class=GridPaper aria-hidden="true"
+          column position="relative" max-width=1280 margin-left="auto" margin-right="auto" padding=(narrow ? "48px 18px 56px" : "80px 32px 88px") gap=40
+            column gap=20 max-width=860 align-items="flex-start"
+              row class=MonoChip gap=8 align-items="center"
+                svg width=8 height=8 viewBox="0 0 8 8" aria-hidden="true"
+                  circle cx=4 cy=4 r=4 fill="accent.primary"
+                text t("studio.hero.eyebrow")
+              h1 id="hero-heading" font-family="Sora" font-weight=800 font-size=(narrow ? 40 : 68) line-height=1.15 letter-spacing="-0.035em" color="ink.primary" margin=0
+                text t("studio.hero.titlePrefix")
+                text t("studio.hero.titleAccent") color="accent.primary" testId="hero-accent-word"
+                text t("studio.hero.titleSuffix")
+              text t("studio.hero.subhead") font-size=(narrow ? 16 : 20) line-height=1.55 color="ink.secondary" max-width=740
+              row gap=12 flex-wrap="wrap" padding-top=6
+                link href=path("studio") class=PrimaryButton text-decoration="none" testId="hero-cta-primary"
+                  text t("studio.cta.launch")
+                link href=path("pricing") class=SecondaryButton text-decoration="none" testId="hero-cta-secondary"
+                  text t("studio.cta.comparePlans")
+                row gap=10 align-items="center" padding="10px 14px" border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle"
+                  text "Lite $5/mo · Factory $99/mo" font-family="Martian Mono" font-size=12 color="ink.secondary"
+
+            // 560px+ Interactive Product Workbench Mockup built from Studio workspace patterns
+            column class=MockupFrame overflow="hidden" min-height=(narrow ? 440 : 548) testId="hero-workbench"
+              view class=ChamferBeam
+              // Mockup Top Bar
+              row padding="12px 18px" border-bottom="1px solid border.subtle" align-items="center" justify-content="space-between" gap=12 flex-wrap="wrap" background-color="surface.sunken"
+                row gap=10 align-items="center"
+                  StudioBrandMark(size=20)
+                  text "studio / production-fleet" font-family="Martian Mono" font-size=12 color="ink.primary"
+                  text "12 targets" font-family="Martian Mono" font-size=11 padding="2px 8px" border-radius=999 background-color="surface.raised" color="accent.secondary"
+                row gap=6
+                  button press=setHeroTab("fleet") padding="5px 12px" border-radius=7 background-color=(heroTab == "fleet" ? "accent.primary" : "surface.raised") color=(heroTab == "fleet" ? "ink.on-accent" : "ink.secondary") border-width=1 border-style="solid" border-color=(heroTab == "fleet" ? "accent.primary" : "border.subtle") testId="hero-tab-fleet"
+                    text "Fleet (6)" font-family="Martian Mono" font-size=11
+                  button press=setHeroTab("factory") padding="5px 12px" border-radius=7 background-color=(heroTab == "factory" ? "accent.primary" : "surface.raised") color=(heroTab == "factory" ? "ink.on-accent" : "ink.secondary") border-width=1 border-style="solid" border-color=(heroTab == "factory" ? "accent.primary" : "border.subtle") testId="hero-tab-factory"
+                    text "Factory Loop (24/7)" font-family="Martian Mono" font-size=11
+
+              // Mockup Body: 3-Pane Studio Shell on desktop
+              view display="grid" grid-template-columns=(narrow ? "1fr" : "210px 1fr 310px") flex=1
+                if not narrow
+                  // Left Sidebar
+                  column padding=16 gap=12 border-right="1px solid border.subtle" background-color="surface.sunken"
+                    text "TARGETS" font-family="Martian Mono" font-size=10 letter-spacing="0.08em" color="ink.secondary"
+                    column gap=4
+                      row padding="7px 10px" border-radius=8 background-color="surface.raised" justify-content="space-between" align-items="center"
+                        text "All Workloads" font-size=13 font-weight=600 color="ink.primary"
+                        text "6" font-family="Martian Mono" font-size=11 color="accent.primary"
+                      row padding="7px 10px" border-radius=8 justify-content="space-between" align-items="center"
+                        text "Websites" font-size=13 color="ink.secondary"
+                        text "2" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                      row padding="7px 10px" border-radius=8 justify-content="space-between" align-items="center"
+                        text "Native Apps" font-size=13 color="ink.secondary"
+                        text "2" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                      row padding="7px 10px" border-radius=8 justify-content="space-between" align-items="center"
+                        text "AI Agents" font-size=13 color="ink.secondary"
+                        text "1" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                      row padding="7px 10px" border-radius=8 justify-content="space-between" align-items="center"
+                        text "Games" font-size=13 color="ink.secondary"
+                        text "1" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                    column gap=6 padding=12 border-radius=10 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.subtle" margin-top="auto"
+                      row justify-content="space-between" align-items="center"
+                        text "FACTORY AGENT" font-family="Martian Mono" font-size=10 color="accent.primary"
+                        text "ACTIVE" font-family="Martian Mono" font-size=10 color="state.success"
+                      text "51 patches shipped" font-size=13 font-weight=600 color="ink.primary"
+                      view height=5 border-radius=999 background-color="surface.sunken" overflow="hidden"
+                        view height=5 width="78%" background-image="linear-gradient(90deg, accent.primary, accent.secondary)"
+
+                // Center Pane: KPIs + Interactive Table/Factory List
+                column padding=18 gap=16
+                  view display="grid" grid-template-columns=(narrow ? "1fr 1fr" : "repeat(4, 1fr)") gap=10
+                    column padding=12 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" gap=4
+                      text "ACTIVE APPS" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                      row justify-content="space-between" align-items="flex-end"
+                        text "6" font-family="Sora" font-weight=700 font-size=22 font-variant-numeric="tabular-nums" color="ink.primary"
+                        SparklineSvg(points="2,22 22,18 44,19 66,11 94,6", strokeColor="chart.series1", width=62, height=20)
+                    column padding=12 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" gap=4
+                      text "PLATFORMS" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                      row justify-content="space-between" align-items="flex-end"
+                        text "31" font-family="Sora" font-weight=700 font-size=22 font-variant-numeric="tabular-nums" color="ink.primary"
+                        SparklineSvg(points="2,20 26,16 50,14 72,9 94,5", strokeColor="chart.series2", width=62, height=20)
+                    column padding=12 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" gap=4
+                      text "AUTO-PATCHES" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                      row justify-content="space-between" align-items="flex-end"
+                        text "51" font-family="Sora" font-weight=700 font-size=22 font-variant-numeric="tabular-nums" color="state.success"
+                        SparklineSvg(points="2,24 24,20 48,15 70,10 94,4", strokeColor="chart.series3", width=62, height=20)
+                    column padding=12 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" gap=4
+                      text "FLEET P50" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                      row justify-content="space-between" align-items="flex-end"
+                        text "51ms" font-family="Sora" font-weight=700 font-size=22 font-variant-numeric="tabular-nums" color="ink.primary"
+                        SparklineSvg(points="2,8 28,12 52,15 76,18 94,20", strokeColor="chart.series4", width=62, height=20)
+
+                  if heroTab == "fleet"
+                    column gap=6
+                      button press=selectHeroRow("pulse-commerce-web") padding="11px 14px" border-radius=10 background-color=(heroSelected == "pulse-commerce-web" ? "surface.sunken" : "surface.raised") border-width=1 border-style="solid" border-color=(heroSelected == "pulse-commerce-web" ? "accent.primary" : "border.subtle") testId="hero-row-pulse"
+                        row justify-content="space-between" align-items="center" gap=10
+                          column gap=2 align-items="flex-start"
+                            text "Pulse Commerce" font-weight=600 font-size=14 color="ink.primary"
+                            text "website · 5 targets · v2.14.3 · Factory" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                          StatusBadge(status="live")
+                      button press=selectHeroRow("ops-triage-agent") padding="11px 14px" border-radius=10 background-color=(heroSelected == "ops-triage-agent" ? "surface.sunken" : "surface.raised") border-width=1 border-style="solid" border-color=(heroSelected == "ops-triage-agent" ? "accent.primary" : "border.subtle") testId="hero-row-ops"
+                        row justify-content="space-between" align-items="center" gap=10
+                          column gap=2 align-items="flex-start"
+                            text "Ops Triage Agent" font-weight=600 font-size=14 color="ink.primary"
+                            text "agent · 7 targets (MCP + Claude + Codex) · v3.2.1" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                          StatusBadge(status="healing")
+                      button press=selectHeroRow("ledger-mobile-app") padding="11px 14px" border-radius=10 background-color=(heroSelected == "ledger-mobile-app" ? "surface.sunken" : "surface.raised") border-width=1 border-style="solid" border-color=(heroSelected == "ledger-mobile-app" ? "accent.primary" : "border.subtle") testId="hero-row-ledger"
+                        row justify-content="space-between" align-items="center" gap=10
+                          column gap=2 align-items="flex-start"
+                            text "Ledger Pocket" font-weight=600 font-size=14 color="ink.primary"
+                            text "native app · iOS Duo + Android + Desktop · v1.9.0" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                          StatusBadge(status="live")
+                      button press=selectHeroRow("vector-arena-game") padding="11px 14px" border-radius=10 background-color=(heroSelected == "vector-arena-game" ? "surface.sunken" : "surface.raised") border-width=1 border-style="solid" border-color=(heroSelected == "vector-arena-game" ? "accent.primary" : "border.subtle") testId="hero-row-vector"
+                        row justify-content="space-between" align-items="center" gap=10
+                          column gap=2 align-items="flex-start"
+                            text "Vector Arena" font-weight=600 font-size=14 color="ink.primary"
+                            text "game · 6 targets · v0.8.4 · shader retry queued" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                          StatusBadge(status="failed")
+                  else
+                    column gap=8
+                      column padding=12 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" gap=4
+                        row justify-content="space-between"
+                          text "BEHAVIOR UX · pulse-commerce-web" font-family="Martian Mono" font-size=10 color="accent.secondary"
+                          text "+14.2% mobile checkout" font-family="Martian Mono" font-size=11 color="state.success"
+                        text "Shortened mobile shipping step from 5 fields to 2 after 19.4% iOS exit spike." font-size=13 color="ink.primary"
+                      column padding=12 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" gap=4
+                        row justify-content="space-between"
+                          text "SECURITY CVE · ledger-mobile-app" font-family="Martian Mono" font-size=10 color="accent.primary"
+                          text "CVSS 8.1 closed" font-family="Martian Mono" font-size=11 color="state.success"
+                        text "Patched OAuth PKCE nonce replay window (CVE-2026-419) with atomic burn." font-size=13 color="ink.primary"
+                      column padding=12 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle" gap=4
+                        row justify-content="space-between"
+                          text "BUG FIX · ops-triage-agent" font-family="Martian Mono" font-size=10 color="state.warning"
+                          text "-98% OCC retries" font-family="Martian Mono" font-size=11 color="accent.secondary"
+                        text "Guarded concurrent webhook dedupe write against Convex OCC bursts." font-size=13 color="ink.primary"
+
+                // Right Live Telemetry Inspector inside Hero Mockup
+                column padding=18 gap=14 border-left=(narrow ? "none" : "1px solid border.subtle") border-top=(narrow ? "1px solid border.subtle" : "none") background-color="surface.sunken"
+                  row justify-content="space-between" align-items="center"
+                    text "LIVE INSPECTOR" font-family="Martian Mono" font-size=10 letter-spacing="0.08em" color="ink.secondary"
+                    text heroSelected font-family="Martian Mono" font-size=11 color="accent.primary"
+                  column class=TerminalPane gap=6
+                    text "$ disposabl factory watch --live" font-family="Martian Mono" font-size=11 color="chart.series2"
+                    text "[00:00.12] Telemetry stream attached" font-family="Martian Mono" font-size=11 color="ink.on-panel"
+                    text "[00:00.41] Verified 12 target manifests" font-family="Martian Mono" font-size=11 color="ink.on-panel"
+                    text "[00:00.68] Zero high-severity CVEs" font-family="Martian Mono" font-size=11 color="chart.series3"
+                    text "[00:00.84] Autonomous PR #418 shipped" font-family="Martian Mono" font-size=11 color="chart.series3"
+                  // Inline Telemetry Chart SVG #1
+                  column gap=6
+                    row justify-content="space-between"
+                      text "24h Autonomous Patches & Latency" font-size=12 font-weight=600 color="ink.primary"
+                      text "p50 38ms" font-family="Martian Mono" font-size=11 color="state.success"
+                    svg width="100%" height=92 viewBox="0 0 274 92" aria-label="24 hour telemetry latency and patch curve"
+                      defs
+                        linearGradient id="heroArea" x1="0" y1="0" x2="0" y2="1"
+                          stop offset="0%" stop-color="chart.series1" stop-opacity=0.34
+                          stop offset="100%" stop-color="chart.series1" stop-opacity=0
+                      line x1=0 y1=24 x2=274 y2=24 stroke="border.subtle" stroke-width=1 stroke-dasharray="3 3"
+                      line x1=0 y1=56 x2=274 y2=56 stroke="border.subtle" stroke-width=1 stroke-dasharray="3 3"
+                      path d="M 4 68 L 42 60 L 82 54 L 122 44 L 162 48 L 202 32 L 242 26 L 270 18 L 270 88 L 4 88 Z" fill="url(#heroArea)"
+                      polyline points="4,68 42,60 82,54 122,44 162,48 202,32 242,26 270,18" fill="none" stroke="chart.series1" stroke-width=2.5 stroke-linecap="round"
+                      polyline points="4,76 42,74 82,66 122,62 162,56 202,52 242,46 270,40" fill="none" stroke="chart.series2" stroke-width=2 stroke-dasharray="4 3"
+                      circle cx=270 cy=18 r=4 fill="accent.primary"
+                  link href=path("studio") class=PrimaryButton text-decoration="none" text-align="center" testId="hero-mockup-open"
+                    text "Enter Full Studio Workspace →"
+
+        // =========================================================================
+        // SECTION 2: METRICS & 12-PLATFORM PROOF BAND
+        // =========================================================================
+        section aria-labelledby="metrics-heading" border-top="1px solid border.subtle" border-bottom="1px solid border.subtle" background-color="surface.sunken"
+          column max-width=1280 margin-left="auto" margin-right="auto" padding=(narrow ? "36px 18px" : "48px 32px") gap=32
+            h2 id="metrics-heading" font-family="Martian Mono" font-size=12 letter-spacing="0.1em" color="ink.secondary" margin=0
+              text "ENGINEERED FOR MULTI-SURFACE VELOCITY"
+            view display="grid" grid-template-columns=(narrow ? "1fr 1fr" : "repeat(4, 1fr)") gap=20
+              column gap=4
+                text "12" font-family="Sora" font-weight=800 font-size=(narrow ? 34 : 44) letter-spacing="-0.03em" font-variant-numeric="tabular-nums" color="accent.primary"
+                text "Shipped platforms per repo" font-size=14 font-weight=600 color="ink.primary"
+                text "Web, iOS, Android, Desktop, API, MCP, CLI, SDK, Plugins" font-size=12 color="ink.secondary"
+              column gap=4
+                text "840ms" font-family="Sora" font-weight=800 font-size=(narrow ? 34 : 44) letter-spacing="-0.03em" font-variant-numeric="tabular-nums" color="ink.primary"
+                text "Median cold deploy" font-size=14 font-weight=600 color="ink.primary"
+                text "Exact Contract compile + Convex schema & edge push" font-size=12 color="ink.secondary"
+              column gap=4
+                text "24/7" font-family="Sora" font-weight=800 font-size=(narrow ? 34 : 44) letter-spacing="-0.03em" font-variant-numeric="tabular-nums" color="accent.secondary"
+                text "Always-on Factory agent" font-size=14 font-weight=600 color="ink.primary"
+                text "Fixes production bugs, patches CVEs, optimizes UX flows" font-size=12 color="ink.secondary"
+              column gap=4
+                text "$5 / $99" font-family="Sora" font-weight=800 font-size=(narrow ? 34 : 44) letter-spacing="-0.03em" font-variant-numeric="tabular-nums" color="state.success"
+                text "Transparent monthly tiers" font-size=14 font-weight=600 color="ink.primary"
+                text "Lite for building & shipping · Factory for autonomous ops" font-size=12 color="ink.secondary"
+
+            // 12 Drawn Target Badges Strip
+            row gap=8 flex-wrap="wrap" align-items="center"
+              for target in ["Web", "iOS + Duo", "Android M3", "macOS", "Linux", "Windows", "REST API", "MCP Server", "CLI", "TypeScript SDK", "Claude Plugin", "Codex Plugin"] key=target
+                row gap=6 align-items="center" padding="6px 12px" border-radius=8 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.subtle"
+                  svg width=12 height=12 viewBox="0 0 12 12" aria-hidden="true"
+                    rect x=1.5 y=1.5 width=9 height=9 rx=2 fill="none" stroke="accent.secondary" stroke-width=1.5
+                    circle cx=6 cy=6 r=2 fill="accent.primary"
+                  text target font-family="Martian Mono" font-size=11 color="ink.primary"
+
+        // =========================================================================
+        // SECTION 3: ASYMMETRIC FEATURE BENTO (5 Unequal Tiles, 5 Bespoke SVGs)
+        // =========================================================================
+        section aria-labelledby="bento-heading" max-width=1280 margin-left="auto" margin-right="auto" padding=(narrow ? "56px 18px" : "88px 32px")
+          column gap=32
+            column gap=10 max-width=680
+              text "CAPABILITIES" font-family="Martian Mono" font-size=12 letter-spacing="0.09em" color="accent.primary"
+              h2 id="bento-heading" font-family="Sora" font-weight=800 font-size=(narrow ? 30 : 44) line-height=1.1 letter-spacing="-0.03em" color="ink.primary" margin=0
+                text "One studio for every surface you build and maintain."
+              text "Stop duct-taping separate frontend hosts, mobile build farms, MCP wrappers, and on-call alert bots. Every tile below runs from one Exact + Convex source." font-size=16 line-height=1.55 color="ink.secondary"
+
+            view display="grid" grid-template-columns=(narrow ? "1fr" : "repeat(6, minmax(0, 1fr))") gap=18
+              // Tile 1 (Span 4): 1-to-12 Fan-Out Compiler Diagram (Bespoke SVG #2)
+              column class=SurfaceCard padding=24 gap=16 grid-column=(narrow ? "span 1" : "span 4") testId="bento-tile-1"
+                row justify-content="space-between" align-items="center"
+                  text "01 · COMPILER FAN-OUT" font-family="Martian Mono" font-size=11 color="accent.primary"
+                  text "bun run generate:platforms" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                h3 font-family="Sora" font-weight=700 font-size=22 color="ink.primary" margin=0
+                  text "Author once. Publish 12 native and agent surfaces."
+                text "Convex internal functions marked with platforms: true compile directly into REST endpoints, OpenAPI schemas, MCP tools, CLI verbs, a typed SDK, and Claude & Codex plugins alongside native UIKit, Android, and desktop apps." font-size=14 line-height=1.55 color="ink.secondary"
+                svg width="100%" height=160 viewBox="0 0 640 160" aria-label="One source compiling to twelve platform targets"
+                  defs
+                    linearGradient id="fanGrad" x1="0" y1="0" x2="1" y2="0"
+                      stop offset="0%" stop-color="accent.primary"
+                      stop offset="100%" stop-color="accent.secondary"
+                  rect x=12 y=48 width=168 height=64 rx=10 fill="panel.dark" stroke="accent.primary" stroke-width=2
+                  rect x=26 y=64 width=140 height=10 rx=3 fill="accent.primary"
+                  rect x=26 y=82 width=104 height=8 rx=3 fill="border.strong"
+                  path d="M180 80 C240 80, 250 28, 320 28" fill="none" stroke="url(#fanGrad)" stroke-width=2
+                  path d="M180 80 C240 80, 250 62, 320 62" fill="none" stroke="url(#fanGrad)" stroke-width=2
+                  path d="M180 80 C240 80, 250 98, 320 98" fill="none" stroke="url(#fanGrad)" stroke-width=2
+                  path d="M180 80 C240 80, 250 132, 320 132" fill="none" stroke="url(#fanGrad)" stroke-width=2
+                  rect x=320 y=12 width=144 height=30 rx=7 fill="panel.dark" stroke="border.strong" stroke-width=1.5
+                  rect x=332 y=23 width=82 height=8 rx=2 fill="chart.series1"
+                  rect x=478 y=12 width=148 height=30 rx=7 fill="panel.dark" stroke="border.strong" stroke-width=1.5
+                  rect x=490 y=23 width=96 height=8 rx=2 fill="chart.series2"
+                  rect x=320 y=47 width=144 height=30 rx=7 fill="panel.dark" stroke="border.strong" stroke-width=1.5
+                  rect x=332 y=58 width=98 height=8 rx=2 fill="chart.series3"
+                  rect x=478 y=47 width=148 height=30 rx=7 fill="panel.dark" stroke="border.strong" stroke-width=1.5
+                  rect x=490 y=58 width=74 height=8 rx=2 fill="chart.series2"
+                  rect x=320 y=83 width=144 height=30 rx=7 fill="panel.dark" stroke="border.strong" stroke-width=1.5
+                  rect x=332 y=94 width=90 height=8 rx=2 fill="chart.series4"
+                  rect x=478 y=83 width=148 height=30 rx=7 fill="panel.dark" stroke="border.strong" stroke-width=1.5
+                  rect x=490 y=94 width=110 height=8 rx=2 fill="chart.series1"
+                  rect x=320 y=118 width=144 height=30 rx=7 fill="panel.dark" stroke="border.strong" stroke-width=1.5
+                  rect x=332 y=129 width=106 height=8 rx=2 fill="chart.series2"
+                  rect x=478 y=118 width=148 height=30 rx=7 fill="panel.dark" stroke="border.strong" stroke-width=1.5
+                  rect x=490 y=129 width=88 height=8 rx=2 fill="chart.series3"
+
+              // Tile 2 (Span 2): Always-On Bug Remediation (Bespoke SVG #3)
+              column class=SurfaceCard padding=24 gap=14 grid-column=(narrow ? "span 1" : "span 2") testId="bento-tile-2"
+                text "02 · AUTONOMOUS BUG FIXES" font-family="Martian Mono" font-size=11 color="accent.primary"
+                h3 font-family="Sora" font-weight=700 font-size=20 color="ink.primary" margin=0
+                  text "Catch & fix production exceptions before pager duty fires."
+                text "Factory reproduces stack traces in an isolated checkout, writes a regression test, and opens a verified patch." font-size=14 line-height=1.5 color="ink.secondary"
+                svg width="100%" height=136 viewBox="0 0 280 136" aria-label="Automated stack trace reproduction and verified diff diagram"
+                  rect x=8 y=10 width=264 height=116 rx=10 fill="panel.dark" stroke="border.strong" stroke-width=1.5
+                  rect x=22 y=24 width=128 height=10 rx=3 fill="state.danger"
+                  rect x=22 y=44 width=220 height=8 rx=2 fill="border.strong"
+                  rect x=22 y=60 width=186 height=8 rx=2 fill="border.strong"
+                  line x1=22 y1=80 x2=258 y2=80 stroke="border.subtle" stroke-width=1
+                  rect x=22 y=92 width=164 height=12 rx=3 fill="state.success"
+                  circle cx=240 cy=98 r=12 fill="state.success"
+                  path d="M235 98 L239 102 L246 94" fill="none" stroke="panel.dark" stroke-width=2.5 stroke-linecap="round"
+
+              // Tile 3 (Span 2): Zero-Day Vulnerability Shield (Bespoke SVG #4)
+              column class=SurfaceCard padding=24 gap=14 grid-column=(narrow ? "span 1" : "span 2") testId="bento-tile-3"
+                text "03 · SECURITY PATCHING" font-family="Martian Mono" font-size=11 color="accent.secondary"
+                h3 font-family="Sora" font-weight=700 font-size=20 color="ink.primary" margin=0
+                  text "Continuous CVE & auth hardening."
+                text "Every OAuth callback, CSP header, and transitive package is audited continuously and patched atomically." font-size=14 line-height=1.5 color="ink.secondary"
+                svg width="100%" height=128 viewBox="0 0 280 128" aria-label="Layered security shield verifying CVEs"
+                  polygon points="140,12 214,34 214,76 140,118 66,76 66,34" fill="panel.dark" stroke="accent.secondary" stroke-width=2.5
+                  polygon points="140,28 194,44 194,72 140,102 86,72 86,44" fill="surface.raised" stroke="accent.primary" stroke-width=2
+                  path d="M126 65 L136 75 L156 53" fill="none" stroke="state.success" stroke-width=4 stroke-linecap="round" stroke-linejoin="round"
+                  circle cx=42 cy=64 r=5 fill="accent.primary"
+                  circle cx=238 cy=64 r=5 fill="accent.secondary"
+                  line x1=47 y1=64 x2=66 y2=64 stroke="accent.primary" stroke-width=2 stroke-dasharray="3 3"
+                  line x1=214 y1=64 x2=233 y2=64 stroke="accent.secondary" stroke-width=2 stroke-dasharray="3 3"
+
+              // Tile 4 (Span 2): Behavior-Driven UX Tuning (Bespoke SVG #5)
+              column class=SurfaceCard padding=24 gap=14 grid-column=(narrow ? "span 1" : "span 2") testId="bento-tile-4"
+                text "04 · USER BEHAVIOR LOOP" font-family="Martian Mono" font-size=11 color="state.success"
+                h3 font-family="Sora" font-weight=700 font-size=20 color="ink.primary" margin=0
+                  text "Ship UX wins learned from live sessions."
+                text "Factory detects high-exit screens and slow interactions, then ships targeted layout improvements verified by visual QA." font-size=14 line-height=1.5 color="ink.secondary"
+                svg width="100%" height=128 viewBox="0 0 280 128" aria-label="Funnel uplift bar chart before and after Factory optimization"
+                  rect x=10 y=10 width=260 height=108 rx=10 fill="panel.dark" stroke="border.strong" stroke-width=1.5
+                  rect x=32 y=76 width=28 height=28 rx=4 fill="border.strong"
+                  rect x=76 y=64 width=28 height=40 rx=4 fill="border.strong"
+                  rect x=120 y=54 width=28 height=50 rx=4 fill="accent.secondary"
+                  rect x=164 y=38 width=28 height=66 rx=4 fill="accent.primary"
+                  rect x=208 y=24 width=28 height=80 rx=4 fill="state.success"
+                  polyline points="46,72 90,58 134,48 178,32 222,20" fill="none" stroke="ink.on-panel" stroke-width=2 stroke-linecap="round"
+
+              // Tile 5 (Span 2): Websites, Apps, Agents & Games (Bespoke SVG #6)
+              column class=SurfaceCard padding=24 gap=14 grid-column=(narrow ? "span 1" : "span 2") testId="bento-tile-5"
+                text "05 · FOUR PRODUCT ENGINES" font-family="Martian Mono" font-size=11 color="state.warning"
+                h3 font-family="Sora" font-weight=700 font-size=20 color="ink.primary" margin=0
+                  text "Websites, native apps, agents, and 60fps games."
+                text "First-class SSR SEO routes, iPhone Duo foldables, Material 3 Expressive sheets, MCP tool servers, and full-bleed canvases." font-size=14 line-height=1.5 color="ink.secondary"
+                svg width="100%" height=128 viewBox="0 0 280 128" aria-label="Four studio engine quadrants"
+                  rect x=12 y=12 width=122 height=48 rx=8 fill="panel.dark" stroke="chart.series1" stroke-width=1.5
+                  rect x=146 y=12 width=122 height=48 rx=8 fill="panel.dark" stroke="chart.series2" stroke-width=1.5
+                  rect x=12 y=68 width=122 height=48 rx=8 fill="panel.dark" stroke="chart.series3" stroke-width=1.5
+                  rect x=146 y=68 width=122 height=48 rx=8 fill="panel.dark" stroke="chart.series4" stroke-width=1.5
+                  circle cx=32 cy=36 r=6 fill="chart.series1"
+                  rect x=46 y=32 width=68 height=8 rx=2 fill="ink.on-panel"
+                  circle cx=166 cy=36 r=6 fill="chart.series2"
+                  rect x=180 y=32 width=68 height=8 rx=2 fill="ink.on-panel"
+                  circle cx=32 cy=92 r=6 fill="chart.series3"
+                  rect x=46 y=88 width=68 height=8 rx=2 fill="ink.on-panel"
+                  circle cx=166 cy=92 r=6 fill="chart.series4"
+                  rect x=180 y=88 width=68 height=8 rx=2 fill="ink.on-panel"
+
+        // =========================================================================
+        // SECTION 4: AUTONOMOUS LOOP ARCHITECTURE (Depth Layer #2 + Angled Cut + 5-Node SVG #7)
+        // =========================================================================
+        section aria-labelledby="arch-heading" position="relative" overflow="hidden" border-top="1px solid border.subtle" border-bottom="1px solid border.subtle" background-color="surface.sunken" testId="arch-section"
+          view class=ArchAtmosphere aria-hidden="true"
+          view class=GridPaper aria-hidden="true"
+          column position="relative" max-width=1280 margin-left="auto" margin-right="auto" padding=(narrow ? "56px 18px" : "84px 32px") gap=32
+            row justify-content="space-between" align-items="flex-end" flex-wrap="wrap" gap=16
+              column gap=10 max-width=680
+                text "ARCHITECTURE · CLOSED-LOOP AUTONOMY" font-family="Martian Mono" font-size=12 letter-spacing="0.09em" color="accent.secondary"
+                h2 id="arch-heading" font-family="Sora" font-weight=800 font-size=(narrow ? 30 : 42) line-height=1.1 letter-spacing="-0.03em" color="ink.primary" margin=0
+                  text "From prompt to self-healing production in five stages."
+              view padding="8px 18px" background-color="accent.primary" clip-path="polygon(4% 0, 100% 0, 96% 100%, 0 100%)"
+                text "ZERO-TOUCH CI/CD + FACTORY" font-family="Martian Mono" font-size=11 font-weight=700 color="ink.on-accent"
+
+            column class=SurfaceCard padding=(narrow ? 16 : 28) gap=20
+              svg width="100%" height=(narrow ? 180 : 210) viewBox="0 0 1120 210" aria-label="Five stage Disposabl App Studio autonomous pipeline diagram"
+                defs
+                  linearGradient id="pipeGrad" x1="0" y1="0" x2="1" y2="0"
+                    stop offset="0%" stop-color="accent.primary"
+                    stop offset="50%" stop-color="accent.secondary"
+                    stop offset="100%" stop-color="state.success"
+                // Forward connectors
+                line x1=196 y1=82 x2=244 y2=82 stroke="url(#pipeGrad)" stroke-width=3
+                polygon points="244,76 256,82 244,88" fill="accent.primary"
+                line x1=426 y1=82 x2=474 y2=82 stroke="url(#pipeGrad)" stroke-width=3
+                polygon points="474,76 486,82 474,88" fill="accent.secondary"
+                line x1=656 y1=82 x2=704 y2=82 stroke="url(#pipeGrad)" stroke-width=3
+                polygon points="704,76 716,82 704,88" fill="accent.secondary"
+                line x1=886 y1=82 x2=934 y2=82 stroke="url(#pipeGrad)" stroke-width=3
+                polygon points="934,76 946,82 934,88" fill="state.success"
+                // Return feedback loop from Stage 5 -> Stage 4 -> Stage 2
+                path d="M1030 132 V176 H570 V132" fill="none" stroke="accent.primary" stroke-width=2 stroke-dasharray="6 4"
+                polygon points="564,136 570,124 576,136" fill="accent.primary"
+                // Node 1: Author
+                rect x=16 y=36 width=180 height=92 rx=12 fill="panel.dark" stroke="border.strong" stroke-width=2
+                rect x=32 y=54 width=44 height=16 rx=4 fill="accent.primary"
+                rect x=32 y=82 width=130 height=10 rx=3 fill="ink.on-panel"
+                rect x=32 y=100 width=94 height=8 rx=2 fill="ink.secondary"
+                // Node 2: Compile 12 Targets
+                rect x=256 y=36 width=170 height=92 rx=12 fill="panel.dark" stroke="border.strong" stroke-width=2
+                rect x=272 y=54 width=44 height=16 rx=4 fill="accent.secondary"
+                rect x=272 y=82 width=128 height=10 rx=3 fill="ink.on-panel"
+                rect x=272 y=100 width=106 height=8 rx=2 fill="ink.secondary"
+                // Node 3: Edge & Stores
+                rect x=486 y=36 width=170 height=92 rx=12 fill="panel.dark" stroke="accent.secondary" stroke-width=2
+                rect x=502 y=54 width=44 height=16 rx=4 fill="state.info"
+                rect x=502 y=82 width=124 height=10 rx=3 fill="ink.on-panel"
+                rect x=502 y=100 width=98 height=8 rx=2 fill="ink.secondary"
+                // Node 4: Factory Agent
+                rect x=716 y=36 width=170 height=92 rx=12 fill="panel.dark" stroke="accent.primary" stroke-width=2.5
+                rect x=732 y=54 width=58 height=16 rx=4 fill="accent.primary"
+                rect x=732 y=82 width=134 height=10 rx=3 fill="ink.on-panel"
+                rect x=732 y=100 width=112 height=8 rx=2 fill="ink.secondary"
+                // Node 5: Verified Rollout
+                rect x=946 y=36 width=158 height=92 rx=12 fill="panel.dark" stroke="state.success" stroke-width=2
+                rect x=962 y=54 width=44 height=16 rx=4 fill="state.success"
+                rect x=962 y=82 width=118 height=10 rx=3 fill="ink.on-panel"
+                rect x=962 y=100 width=96 height=8 rx=2 fill="ink.secondary"
+
+              view display="grid" grid-template-columns=(narrow ? "1fr" : "repeat(5, 1fr)") gap=14
+                column gap=4
+                  text "01 · AUTHOR" font-family="Martian Mono" font-size=11 color="accent.primary"
+                  text "Exact Contract + Convex" font-size=14 font-weight=600 color="ink.primary"
+                  text "Describe UI, state, and backend once." font-size=12 color="ink.secondary"
+                column gap=4
+                  text "02 · COMPILE" font-family="Martian Mono" font-size=11 color="accent.secondary"
+                  text "12 Target Artifacts" font-size=14 font-weight=600 color="ink.primary"
+                  text "Web, iOS, Android, Desktop, REST, MCP, CLI, SDK, Plugins." font-size=12 color="ink.secondary"
+                column gap=4
+                  text "03 · TELEMETRY" font-family="Martian Mono" font-size=11 color="state.info"
+                  text "Live Traces & Funnels" font-size=14 font-weight=600 color="ink.primary"
+                  text "Streams errors, CVEs, and user drop-off signals." font-size=12 color="ink.secondary"
+                column gap=4
+                  text "04 · FACTORY AGENT" font-family="Martian Mono" font-size=11 color="accent.primary"
+                  text "Always-On Autonomous Fix" font-size=14 font-weight=600 color="ink.primary"
+                  text "Patches bugs, security gaps, and UX bottlenecks." font-size=12 color="ink.secondary"
+                column gap=4
+                  text "05 · VERIFY & SHIP" font-family="Martian Mono" font-size=11 color="state.success"
+                  text "Zero-Downtime Promotion" font-size=14 font-weight=600 color="ink.primary"
+                  text "Visual QA & contract tests pass before traffic shifts." font-size=12 color="ink.secondary"
+
+        // =========================================================================
+        // SECTION 5: CHAPTER 1 — ALWAYS-ON FACTORY INTERACTIVE INCIDENT INSPECTOR
+        // =========================================================================
+        section aria-labelledby="factory-heading" max-width=1280 margin-left="auto" margin-right="auto" padding=(narrow ? "56px 18px" : "88px 32px")
+          view display="grid" grid-template-columns=(narrow ? "1fr" : "0.95fr 1.15fr") gap=(narrow ? 28 : 48) align-items="center"
+            column gap=18 align-items="flex-start"
+              text "FACTORY PLAN · $99/MONTH" font-family="Martian Mono" font-size=12 letter-spacing="0.09em" color="accent.primary"
+              h2 id="factory-heading" font-family="Sora" font-weight=800 font-size=(narrow ? 30 : 40) line-height=1.12 letter-spacing="-0.03em" color="ink.primary" margin=0
+                text "An autonomous engineer on call for every app you ship."
+              text "On the Factory plan, Disposabl runs a dedicated agent loop attached to your Convex logs, dependency graph, and session funnels. Pick an active incident to inspect how Factory diagnoses, patches, and verifies fixes." font-size=16 line-height=1.55 color="ink.secondary"
+              column gap=10
+                row gap=10 align-items="center"
+                  text "●" color="accent.primary"
+                  text "Production bug remediation with isolated contract tests" font-size=14 color="ink.primary"
+                row gap=10 align-items="center"
+                  text "●" color="accent.secondary"
+                  text "Automatic CVE and OAuth security vulnerability patching" font-size=14 color="ink.primary"
+                row gap=10 align-items="center"
+                  text "●" color="state.success"
+                  text "Behavior-driven layout and latency improvements" font-size=14 color="ink.primary"
+              link href=path("studio") class=SecondaryButton text-decoration="none"
+                text "Inspect Live Factory Queue →"
+
+            column class=SurfaceCard padding=22 gap=16 testId="chapter-factory-inspector"
+              row gap=8 flex-wrap="wrap"
+                button press=pickIncident(0) padding="7px 12px" border-radius=8 background-color=(incidentIdx == 0 ? "accent.primary" : "surface.sunken") color=(incidentIdx == 0 ? "ink.on-accent" : "ink.secondary") border-width=1 border-style="solid" border-color=(incidentIdx == 0 ? "accent.primary" : "border.subtle") testId="incident-tab-0"
+                  text "Bug: Checkout Race" font-family="Martian Mono" font-size=11
+                button press=pickIncident(1) padding="7px 12px" border-radius=8 background-color=(incidentIdx == 1 ? "accent.primary" : "surface.sunken") color=(incidentIdx == 1 ? "ink.on-accent" : "ink.secondary") border-width=1 border-style="solid" border-color=(incidentIdx == 1 ? "accent.primary" : "border.subtle") testId="incident-tab-1"
+                  text "CVE-2026-419 Auth" font-family="Martian Mono" font-size=11
+                button press=pickIncident(2) padding="7px 12px" border-radius=8 background-color=(incidentIdx == 2 ? "accent.primary" : "surface.sunken") color=(incidentIdx == 2 ? "ink.on-accent" : "ink.secondary") border-width=1 border-style="solid" border-color=(incidentIdx == 2 ? "accent.primary" : "border.subtle") testId="incident-tab-2"
+                  text "UX: Funnel +14.2%" font-family="Martian Mono" font-size=11
+
+              column gap=6 padding=14 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle"
+                row justify-content="space-between" align-items="center"
+                  text (incidentIdx == 0 ? "SIGNAL: 17 Convex OCC conflicts/min on webhook burst" : incidentIdx == 1 ? "SIGNAL: PKCE nonce TTL > 300s on native OAuth return" : "SIGNAL: 19.4% exit rate on iOS 390px shipping step") font-family="Martian Mono" font-size=11 color="accent.primary"
+                  StatusBadge(status=(incidentStage == "ready" ? "queued" : incidentStage))
+                text (incidentIdx == 0 ? "Guard concurrent webhook retry race with indexed idempotency key." : incidentIdx == 1 ? "Burn OAuth callback nonce atomically and cap TTL at 120 seconds." : "Collapse city & postal inputs into a 2-field autofill row on narrow viewports.") font-size=15 font-weight=600 color="ink.primary"
+
+              column class=TerminalPane gap=6
+                text (incidentIdx == 0 ? "[Factory] Target: ops-triage-agent (convex/triage.ts)" : incidentIdx == 1 ? "[Factory] Target: ledger-mobile-app (convex/auth.ts)" : "[Factory] Target: pulse-commerce-web (checkout.contract)") font-family="Martian Mono" font-size=11 color="chart.series2"
+                if incidentStage == "ready"
+                  text "[Factory] Awaiting operator step — click Advance Patch Stage below." font-family="Martian Mono" font-size=11 color="ink.on-panel"
+                if incidentStage == "analyzing" or incidentStage == "patching" or incidentStage == "verifying" or incidentStage == "shipped"
+                  text "[00:00.24] Reproduced production trace in isolated checkout" font-family="Martian Mono" font-size=11 color="ink.on-panel"
+                if incidentStage == "patching" or incidentStage == "verifying" or incidentStage == "shipped"
+                  text (incidentIdx == 0 ? "[00:00.61] + const existing = await ctx.db.query('alerts').withIndex('by_key')" : incidentIdx == 1 ? "[00:00.61] + if (nonce.usedAt || now - nonce.createdAt > 120000) throw" : "[00:00.61] + row gap=8 { PostalInput() CityAutofill() }") font-family="Martian Mono" font-size=11 color="chart.series3"
+                if incidentStage == "verifying" or incidentStage == "shipped"
+                  text "[00:01.08] Contract suite (14/14) + Visual QA (390px, 1440px) passed" font-family="Martian Mono" font-size=11 color="chart.series2"
+                if incidentStage == "shipped"
+                  text (incidentIdx == 0 ? "[00:01.42] SHIPPED: -98% OCC retry errors across 7 targets" : incidentIdx == 1 ? "[00:01.42] SHIPPED: CVSS 8.1 closed · 0 vulnerable sessions" : "[00:01.42] SHIPPED: +14.2% mobile checkout completion verified") font-family="Martian Mono" font-size=11 color="chart.series3"
+
+              row justify-content="space-between" align-items="center" gap=12 flex-wrap="wrap"
+                text `Stage: ${incidentStage}` font-family="Martian Mono" font-size=12 color="ink.secondary"
+                button press=advanceIncident class=PrimaryButton testId="incident-step-btn"
+                  text (incidentStage == "ready" ? "Run Factory Analysis" : incidentStage == "analyzing" ? "Synthesize Patch" : incidentStage == "patching" ? "Verify Tests & QA" : incidentStage == "verifying" ? "Promote to Production" : "Reset Incident")
+
+        // =========================================================================
+        // SECTION 6: CHAPTER 2 — INTERACTIVE LITE VS FACTORY ROI CALCULATOR
+        // =========================================================================
+        section aria-labelledby="econ-heading" border-top="1px solid border.subtle" border-bottom="1px solid border.subtle" background-color="surface.sunken"
+          view max-width=1280 margin-left="auto" margin-right="auto" padding=(narrow ? "56px 18px" : "88px 32px") display="grid" grid-template-columns=(narrow ? "1fr" : "1.1fr 0.9fr") gap=(narrow ? 28 : 48) align-items="center"
+            // Left Interactive Calculator
+            column class=SurfaceCard padding=24 gap=20 testId="chapter-roi-calculator"
+              row justify-content="space-between" align-items="center" flex-wrap="wrap" gap=8
+                text "FLEET & MAINTENANCE ESTIMATOR" font-family="Martian Mono" font-size=11 color="accent.secondary"
+                row gap=6
+                  button press=setCalcPlan("lite") padding="6px 12px" border-radius=7 background-color=(calcPlan == "lite" ? "accent.primary" : "surface.sunken") color=(calcPlan == "lite" ? "ink.on-accent" : "ink.secondary") border-width=1 border-style="solid" border-color=(calcPlan == "lite" ? "accent.primary" : "border.subtle") testId="calc-plan-lite"
+                    text "Lite · $5/app" font-family="Martian Mono" font-size=11
+                  button press=setCalcPlan("factory") padding="6px 12px" border-radius=7 background-color=(calcPlan == "factory" ? "accent.primary" : "surface.sunken") color=(calcPlan == "factory" ? "ink.on-accent" : "ink.secondary") border-width=1 border-style="solid" border-color=(calcPlan == "factory" ? "accent.primary" : "border.subtle") testId="calc-plan-factory"
+                    text "Factory · $99/app" font-family="Martian Mono" font-size=11
+
+              column gap=14
+                row justify-content="space-between" align-items="center" flex-wrap="wrap" gap=10 padding=14 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle"
+                  column gap=2
+                    text "Active multi-platform apps" font-size=14 font-weight=600 color="ink.primary"
+                    text "Websites, native apps, agents, or games" font-size=12 color="ink.secondary"
+                  row gap=10 align-items="center"
+                    button press=stepCalcApps(-1) padding="6px 12px" border-radius=8 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.strong" aria-label="Decrease apps" testId="calc-apps-minus"
+                      text "−" font-family="Martian Mono" color="ink.primary"
+                    text `${calcApps}` font-family="Sora" font-weight=700 font-size=20 font-variant-numeric="tabular-nums" color="ink.primary" min-width=32 text-align="center" testId="calc-apps-value"
+                    button press=stepCalcApps(1) padding="6px 12px" border-radius=8 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.strong" aria-label="Increase apps" testId="calc-apps-plus"
+                      text "+" font-family="Martian Mono" color="ink.primary"
+
+                row justify-content="space-between" align-items="center" flex-wrap="wrap" gap=10 padding=14 border-radius=10 background-color="surface.sunken" border-width=1 border-style="solid" border-color="border.subtle"
+                  column gap=2
+                    text "Monthly bugs, CVEs & UX fixes" font-size=14 font-weight=600 color="ink.primary"
+                    text "Average 2.5 engineering hours per triage & patch" font-size=12 color="ink.secondary"
+                  row gap=10 align-items="center"
+                    button press=stepCalcIncidents(-2) padding="6px 12px" border-radius=8 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.strong" aria-label="Decrease incidents" testId="calc-inc-minus"
+                      text "−" font-family="Martian Mono" color="ink.primary"
+                    text `${calcIncidents}` font-family="Sora" font-weight=700 font-size=20 font-variant-numeric="tabular-nums" color="ink.primary" min-width=32 text-align="center" testId="calc-inc-value"
+                    button press=stepCalcIncidents(2) padding="6px 12px" border-radius=8 background-color="surface.raised" border-width=1 border-style="solid" border-color="border.strong" aria-label="Increase incidents" testId="calc-inc-plus"
+                      text "+" font-family="Martian Mono" color="ink.primary"
+
+              view display="grid" grid-template-columns=(narrow ? "1fr" : "1fr 1fr") gap=12
+                column padding=14 border-radius=10 background-color="panel.dark" gap=4
+                  text "STUDIO MONTHLY TOTAL" font-family="Martian Mono" font-size=10 color="ink.secondary"
+                  text `$${monthlyBill}/mo` font-family="Sora" font-weight=800 font-size=26 font-variant-numeric="tabular-nums" color="ink.on-panel" testId="calc-total-bill"
+                  text (calcPlan == "factory" ? `${calcApps} × $99 Factory` : `${calcApps} × $5 Lite`) font-family="Martian Mono" font-size=11 color="chart.series2"
+                column padding=14 border-radius=10 background-color="panel.dark" gap=4
+                  text (calcPlan == "factory" ? "ESTIMATED NET VALUE" : "MANUAL OPS HOURS") font-family="Martian Mono" font-size=10 color="ink.secondary"
+                  text (calcPlan == "factory" ? `+$${netSavings}/mo` : `${factoryHoursSaved}h / mo`) font-family="Sora" font-weight=800 font-size=26 font-variant-numeric="tabular-nums" color=(calcPlan == "factory" ? "chart.series3" : "chart.series4") testId="calc-net-value"
+                  text (calcPlan == "factory" ? `${factoryHoursSaved}h autonomous ops reclaimed` : "Upgrade any app to Factory to automate") font-family="Martian Mono" font-size=11 color="ink.secondary"
+
+            // Right Copy
+            column gap=18 align-items="flex-start"
+              text "ECONOMICS · START AT $5, SCALE TO AUTONOMOUS" font-family="Martian Mono" font-size=12 letter-spacing="0.09em" color="accent.secondary"
+              h2 id="econ-heading" font-family="Sora" font-weight=800 font-size=(narrow ? 30 : 40) line-height=1.12 letter-spacing="-0.03em" color="ink.primary" margin=0
+                text "Mix Lite and Factory per app — never overpay for idle prototypes."
+              text "Run personal websites, internal docs, and early builds on Lite at $5/month. Flip on Factory at $99/month the moment an app takes real production traffic and needs 24/7 autonomous bug, security, and conversion care." font-size=16 line-height=1.55 color="ink.secondary"
+              link href=path("pricing") class=PrimaryButton text-decoration="none"
+                text "See Full Tier Breakdown"
+
+        // =========================================================================
+        // SECTION 7: DEVELOPER SURFACES (CLI · TypeScript SDK · cURL · MCP)
+        // =========================================================================
+        section aria-labelledby="dev-heading" max-width=1280 margin-left="auto" margin-right="auto" padding=(narrow ? "56px 18px" : "88px 32px")
+          column gap=28
+            row justify-content="space-between" align-items="flex-end" flex-wrap="wrap" gap=16
+              column gap=10 max-width=680
+                text "DEVELOPER PROOF · GENERATED INTERFACES" font-family="Martian Mono" font-size=12 letter-spacing="0.09em" color="accent.primary"
+                h2 id="dev-heading" font-family="Sora" font-weight=800 font-size=(narrow ? 30 : 42) line-height=1.1 letter-spacing="-0.03em" color="ink.primary" margin=0
+                  text "Every Studio verb ships as CLI, SDK, REST, and MCP."
+                text "One Convex backend generates identical verbs across all four developer surfaces. Copy the quickstart or inspect the live output captured from studio:runFactory." font-size=16 line-height=1.55 color="ink.secondary"
+              button press=copyQuickstart class=SecondaryButton testId="copy-quickstart-btn"
+                text (copiedCmd ? "Copied create-disposabl-app command" : "Copy create-disposabl-app Quickstart")
+
+            view display="grid" grid-template-columns=(narrow ? "1fr" : "1.15fr 0.85fr") gap=18
+              column class=TerminalPane gap=14
+                row gap=8 flex-wrap="wrap" border-bottom="1px solid border.subtle" padding-bottom=12
+                  button press=setDevTab("cli") padding="6px 12px" border-radius=7 background-color=(devTab == "cli" ? "accent.primary" : "surface.raised") color=(devTab == "cli" ? "ink.on-accent" : "ink.secondary") border-width=0 testId="dev-tab-cli"
+                    text "CLI" font-family="Martian Mono" font-size=11
+                  button press=setDevTab("sdk") padding="6px 12px" border-radius=7 background-color=(devTab == "sdk" ? "accent.primary" : "surface.raised") color=(devTab == "sdk" ? "ink.on-accent" : "ink.secondary") border-width=0 testId="dev-tab-sdk"
+                    text "TypeScript" font-family="Martian Mono" font-size=11
+                  button press=setDevTab("curl") padding="6px 12px" border-radius=7 background-color=(devTab == "curl" ? "accent.primary" : "surface.raised") color=(devTab == "curl" ? "ink.on-accent" : "ink.secondary") border-width=0 testId="dev-tab-curl"
+                    text "cURL" font-family="Martian Mono" font-size=11
+                  button press=setDevTab("mcp") padding="6px 12px" border-radius=7 background-color=(devTab == "mcp" ? "accent.primary" : "surface.raised") color=(devTab == "mcp" ? "ink.on-accent" : "ink.secondary") border-width=0 testId="dev-tab-mcp"
+                    text "MCP" font-family="Martian Mono" font-size=11
+
+                if devTab == "cli"
+                  column gap=6
+                    text "# Scaffold all 12 platforms and trigger an autonomous security patch" font-family="Martian Mono" font-size=12 color="ink.secondary"
+                    text "$ bunx create-disposabl-app@latest ledger-mobile-app --platforms all" font-family="Martian Mono" font-size=12 color="chart.series2"
+                    text "$ studio-v2-with-gemini studio runFactory \\" font-family="Martian Mono" font-size=12 color="ink.on-panel"
+                    text "    --slug ledger-mobile-app \\" font-family="Martian Mono" font-size=12 color="chart.series1"
+                    text "    --category security_patch" font-family="Martian Mono" font-size=12 color="chart.series3"
+                else if devTab == "sdk"
+                  column gap=6
+                    text "// Generated TypeScript SDK with end-to-end Convex types" font-family="Martian Mono" font-size=12 color="ink.secondary"
+                    text "import { createClient } from 'studio-v2-with-gemini-sdk';" font-family="Martian Mono" font-size=12 color="chart.series2"
+                    text "const studio = createClient({ token: process.env.STUDIO_TOKEN });" font-family="Martian Mono" font-size=12 color="ink.on-panel"
+                    text "const run = await studio.studio.runFactory({" font-family="Martian Mono" font-size=12 color="ink.on-panel"
+                    text "  slug: 'ledger-mobile-app', category: 'security_patch'" font-family="Martian Mono" font-size=12 color="chart.series1"
+                    text "});" font-family="Martian Mono" font-size=12 color="ink.on-panel"
+                else if devTab == "curl"
+                  column gap=6
+                    text "# REST endpoint auto-registered from convex/studio.ts" font-family="Martian Mono" font-size=12 color="ink.secondary"
+                    text "curl -X POST https://studio-v2-with-gemini.disposabl.xyz/api/studio/runFactory \\" font-family="Martian Mono" font-size=12 color="chart.series2"
+                    text "  -H 'Authorization: Bearer $STUDIO_TOKEN' \\" font-family="Martian Mono" font-size=12 color="ink.on-panel"
+                    text "  -H 'Content-Type: application/json' \\" font-family="Martian Mono" font-size=12 color="ink.on-panel"
+                    text "  -d '{\"slug\":\"ledger-mobile-app\",\"category\":\"security_patch\"}'" font-family="Martian Mono" font-size=12 color="chart.series3"
+                else
+                  column gap=6
+                    text "// MCP tool call discovered by Claude Code & Codex plugins" font-family="Martian Mono" font-size=12 color="ink.secondary"
+                    text "{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"params\": {" font-family="Martian Mono" font-size=12 color="ink.on-panel"
+                    text "  \"name\": \"studio_runFactory\"," font-family="Martian Mono" font-size=12 color="chart.series1"
+                    text "  \"arguments\": { \"slug\": \"ledger-mobile-app\", \"category\": \"security_patch\" }" font-family="Martian Mono" font-size=12 color="chart.series3"
+                    text "}}" font-family="Martian Mono" font-size=12 color="ink.on-panel"
+
+              // Captured JSON Response Pane
+              column class=TerminalPane gap=8
+                row justify-content="space-between" align-items="center"
+                  text "RESPONSE · 200 OK" font-family="Martian Mono" font-size=11 color="chart.series3"
+                  text "580ms" font-family="Martian Mono" font-size=11 color="ink.secondary"
+                text "{" font-family="Martian Mono" font-size=12 color="ink.on-panel"
+                text "  \"appSlug\": \"ledger-mobile-app\"," font-family="Martian Mono" font-size=12 color="chart.series2"
+                text "  \"category\": \"security_patch\"," font-family="Martian Mono" font-size=12 color="chart.series1"
+                text "  \"status\": \"shipped\"," font-family="Martian Mono" font-size=12 color="chart.series3"
+                text "  \"filesChanged\": 2," font-family="Martian Mono" font-size=12 color="ink.on-panel"
+                text "  \"impactMetric\": \"0 high-severity advisories remaining\"" font-family="Martian Mono" font-size=12 color="chart.series3"
+                text "}" font-family="Martian Mono" font-size=12 color="ink.on-panel"
+
+        // =========================================================================
+        // SECTION 8: PRICING (Lite $5 · Factory $99 · Enterprise) + COMPETITOR MATRIX
+        // =========================================================================
+        section aria-labelledby="pricing-heading" id="pricing" border-top="1px solid border.subtle" border-bottom="1px solid border.subtle" background-color="surface.sunken"
+          column max-width=1280 margin-left="auto" margin-right="auto" padding=(narrow ? "56px 18px" : "88px 32px") gap=44
+            column gap=10 max-width=720
+              text "PRICING · METERED BY ACTIVE APP & AUTONOMOUS LOOP" font-family="Martian Mono" font-size=12 letter-spacing="0.09em" color="accent.primary"
+              h2 id="pricing-heading" font-family="Sora" font-weight=800 font-size=(narrow ? 30 : 44) line-height=1.1 letter-spacing="-0.03em" color="ink.primary" margin=0
+                text "Simple plans. Zero surprise compute bills."
+              text "Metered per active app with predictable monthly capacity. Start on Lite at $5/month to build and ship across 12 platforms, or activate Factory at $99/month for the always-on autonomous agent." font-size=16 line-height=1.55 color="ink.secondary"
+
+            // 3 Pricing Cards
+            view display="grid" grid-template-columns=(narrow ? "1fr" : "repeat(3, 1fr)") gap=20 align-items="stretch"
+              // Tier 1: Lite $5/mo
+              column class=SurfaceCard padding=28 gap=18 justify-content="space-between" testId="plan-card-lite"
+                column gap=14
+                  row justify-content="space-between" align-items="center"
+                    text "LITE" font-family="Martian Mono" font-size=12 font-weight=700 color="ink.secondary"
+                    text "BUILD & SHIP" font-family="Martian Mono" font-size=10 padding="3px 8px" border-radius=999 background-color="surface.sunken" color="ink.secondary"
+                  row align-items="baseline" gap=6
+                    text "$5" font-family="Sora" font-weight=800 font-size=48 letter-spacing="-0.03em" font-variant-numeric="tabular-nums" color="ink.primary"
+                    text "/ month" font-size=15 color="ink.secondary"
+                  text "For solo makers and teams building websites, apps, agents, and games with create-disposabl-app." font-size=14 line-height=1.5 color="ink.secondary"
+                  column gap=8 padding-top=8 border-top="1px solid border.subtle"
+                    text "• Up to 5 active multi-platform apps" font-size=14 color="ink.primary"
+                    text "• All 12 build targets (Web, iOS, Android, Desktop, MCP, CLI)" font-size=14 color="ink.primary"
+                    text "• 50 verified edge & store deploys / month" font-size=14 color="ink.primary"
+                    text "• Managed Convex backend + auth scaffolding" font-size=14 color="ink.primary"
+                    text "• Manual incident triage & rollback" font-size=14 color="ink.secondary"
+                link href=path("studio") class=SecondaryButton text-decoration="none" text-align="center" testId="tier-cta-lite"
+                  text "Start on Lite ($5/mo)"
+
+              // Tier 2: Factory $99/mo (Highlighted flagship)
+              column class=FeaturedTierCard overflow="hidden" justify-content="space-between" testId="plan-card-factory"
+                view class=ChamferBeam
+                column padding=28 gap=18 flex=1 justify-content="space-between"
+                  column gap=14
+                    row justify-content="space-between" align-items="center"
+                      text "FACTORY" font-family="Martian Mono" font-size=12 font-weight=700 color="accent.primary"
+                      text "ALWAYS-ON AGENT" font-family="Martian Mono" font-size=10 padding="3px 10px" border-radius=999 background-color="accent.primary" color="ink.on-accent"
+                    row align-items="baseline" gap=6
+                      text "$99" font-family="Sora" font-weight=800 font-size=48 letter-spacing="-0.03em" font-variant-numeric="tabular-nums" color="ink.primary"
+                      text "/ month" font-size=15 color="ink.secondary"
+                    text "Everything in Lite plus an always-on autonomous Factory agent that continuously fixes production bugs, patches security CVEs, and improves UX from live user behavior." font-size=14 line-height=1.5 color="ink.secondary"
+                    column gap=8 padding-top=8 border-top="1px solid border.subtle"
+                      text "• Unlimited multi-platform apps & 12-target builds" font-size=14 font-weight=600 color="ink.primary"
+                      text "• 24/7 autonomous production bug fixing & test verification" font-size=14 font-weight=600 color="ink.primary"
+                      text "• Continuous zero-day CVE & OAuth security patching" font-size=14 font-weight=600 color="ink.primary"
+                      text "• Behavior-driven conversion & latency optimization PRs" font-size=14 font-weight=600 color="ink.primary"
+                      text "• Instant atomic rollback + visual QA gating" font-size=14 color="ink.primary"
+                  link href=path("studio") class=PrimaryButton text-decoration="none" text-align="center" testId="tier-cta-factory"
+                    text "Activate Factory ($99/mo)"
+
+              // Tier 3: Enterprise
+              column class=SurfaceCard padding=28 gap=18 justify-content="space-between" testId="plan-card-enterprise"
+                column gap=14
+                  row justify-content="space-between" align-items="center"
+                    text "ENTERPRISE" font-family="Martian Mono" font-size=12 font-weight=700 color="accent.secondary"
+                    text "DEDICATED FLEET" font-family="Martian Mono" font-size=10 padding="3px 8px" border-radius=999 background-color="surface.sunken" color="ink.secondary"
+                  row align-items="baseline" gap=6
+                    text "Custom" font-family="Sora" font-weight=800 font-size=44 letter-spacing="-0.03em" color="ink.primary"
+                  text "For organizations running regulated multi-region fleets with dedicated native build runners and SAML." font-size=14 line-height=1.5 color="ink.secondary"
+                  column gap=8 padding-top=8 border-top="1px solid border.subtle"
+                    text "• Dedicated macOS / iOS / Android signing runners" font-size=14 color="ink.primary"
+                    text "• Isolated VPC Convex clusters & SOC2 audit logs" font-size=14 color="ink.primary"
+                    text "• Custom Factory guardrails & approval gates" font-size=14 color="ink.primary"
+                    text "• 99.99% contractual uptime SLA & Slack channel" font-size=14 color="ink.primary"
+                link href=path("account") class=SecondaryButton text-decoration="none" text-align="center" testId="tier-cta-enterprise"
+                  text "Talk to Sales"
+
+            // Competitor Comparison Matrix (Semantic <table> with <caption> & <th scope="col">)
+            column gap=14
+              h3 font-family="Sora" font-weight=700 font-size=22 color="ink.primary" margin=0
+                text "How Disposabl App Studio compares"
+              view overflow-x="auto" border-radius=14 border-width=1 border-style="solid" border-color="border.subtle" background-color="surface.raised"
+                table border-spacing=0 width="100%" testId="competitor-matrix"
+                  caption padding="14px 18px" text-align="start" font-family="Martian Mono" font-size=11 color="ink.secondary" border-bottom="1px solid border.subtle"
+                    text "Comparison across 12-platform shipping and autonomous production maintenance (verified as of 2026-12)."
+                  thead
+                    tr background-color="surface.sunken"
+                      th scope="col" padding="14px 16px" text-align="start" font-family="Martian Mono" font-size=11 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "CAPABILITY"
+                      th scope="col" padding="14px 16px" text-align="start" font-family="Sora" font-size=13 color="accent.primary" border-bottom="1px solid border.subtle"
+                        text "Disposabl Studio"
+                      th scope="col" padding="14px 16px" text-align="start" font-size=13 color="ink.primary" border-bottom="1px solid border.subtle"
+                        text "Vercel"
+                      th scope="col" padding="14px 16px" text-align="start" font-size=13 color="ink.primary" border-bottom="1px solid border.subtle"
+                        text "Replit"
+                      th scope="col" padding="14px 16px" text-align="start" font-size=13 color="ink.primary" border-bottom="1px solid border.subtle"
+                        text "Expo EAS"
+                      th scope="col" padding="14px 16px" text-align="start" font-size=13 color="ink.primary" border-bottom="1px solid border.subtle"
+                        text "Cursor + DIY"
+                  tbody
+                    tr
+                      td padding="13px 16px" font-size=13 font-weight=600 color="ink.primary" border-bottom="1px solid border.subtle"
+                        text "Web + iOS + Android + Desktop"
+                      td padding="13px 16px" font-size=13 font-weight=600 color="state.success" border-bottom="1px solid border.subtle"
+                        text "Native all 6"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Web only"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Web / container"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Mobile + web"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Manual glue"
+                    tr
+                      td padding="13px 16px" font-size=13 font-weight=600 color="ink.primary" border-bottom="1px solid border.subtle"
+                        text "Auto-generated API, MCP, CLI & SDK"
+                      td padding="13px 16px" font-size=13 font-weight=600 color="state.success" border-bottom="1px solid border.subtle"
+                        text "Included (6 targets)"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Manual routes"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Manual routes"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "None"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Hand-written"
+                    tr
+                      td padding="13px 16px" font-size=13 font-weight=600 color="ink.primary" border-bottom="1px solid border.subtle"
+                        text "Always-on production bug fixing"
+                      td padding="13px 16px" font-size=13 font-weight=600 color="state.success" border-bottom="1px solid border.subtle"
+                        text "Factory ($99/mo)"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Alerts only"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Prompt-triggered"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "None"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Manual on-call"
+                    tr
+                      td padding="13px 16px" font-size=13 font-weight=600 color="ink.primary" border-bottom="1px solid border.subtle"
+                        text "Autonomous CVE security patching"
+                      td padding="13px 16px" font-size=13 font-weight=600 color="state.success" border-bottom="1px solid border.subtle"
+                        text "Factory ($99/mo)"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Dependabot DIY"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Manual"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Manual"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Manual"
+                    tr
+                      td padding="13px 16px" font-size=13 font-weight=600 color="ink.primary" border-bottom="1px solid border.subtle"
+                        text "Behavior-driven UX improvements"
+                      td padding="13px 16px" font-size=13 font-weight=600 color="state.success" border-bottom="1px solid border.subtle"
+                        text "Factory ($99/mo)"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Analytics only"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "None"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "None"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Manual A/B"
+                    tr
+                      td padding="13px 16px" font-size=13 font-weight=600 color="ink.primary" border-bottom="1px solid border.subtle"
+                        text "Claude & Codex plugin publishing"
+                      td padding="13px 16px" font-size=13 font-weight=600 color="state.success" border-bottom="1px solid border.subtle"
+                        text "Built-in"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "None"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "None"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "None"
+                      td padding="13px 16px" font-size=13 color="ink.secondary" border-bottom="1px solid border.subtle"
+                        text "Hand-written"
+                    tr
+                      td padding="13px 16px" font-size=13 font-weight=600 color="ink.primary"
+                        text "Entry paid plan"
+                      td padding="13px 16px" font-family="Martian Mono" font-size=13 font-weight=700 color="accent.primary"
+                        text "$5/mo Lite"
+                      td padding="13px 16px" font-family="Martian Mono" font-size=13 color="ink.secondary"
+                        text "$20/seat"
+                      td padding="13px 16px" font-family="Martian Mono" font-size=13 color="ink.secondary"
+                        text "$25/mo Core"
+                      td padding="13px 16px" font-family="Martian Mono" font-size=13 color="ink.secondary"
+                        text "$19/mo Starter"
+                      td padding="13px 16px" font-family="Martian Mono" font-size=13 color="ink.secondary"
+                        text "$20+ infra"
+
+        // =========================================================================
+        // SECTION 9: INTERACTIVE AEO FAQ + FINAL ATMOSPHERIC CTA (Depth Layer #3)
+        // =========================================================================
+        section aria-labelledby="faq-heading" max-width="60rem" margin-left="auto" margin-right="auto" padding=(narrow ? "56px 18px" : "84px 32px")
+          column gap=24
+            column gap=8
+              text "FREQUENT QUESTIONS" font-family="Martian Mono" font-size=12 letter-spacing="0.09em" color="accent.secondary"
+              h2 id="faq-heading" font-family="Sora" font-weight=800 font-size=(narrow ? 28 : 38) letter-spacing="-0.03em" color="ink.primary" margin=0
+                text "Answers for engineering and product teams."
+            column gap=10
+              // FAQ 0
+              column class=SurfaceCard overflow="hidden"
+                button press=toggleFaq(0) padding="18px 20px" background-color="surface.raised" border-width=0 aria-expanded=(openFaq == 0) testId="faq-btn-0"
+                  row justify-content="space-between" align-items="center" gap=12
+                    text "What is the difference between the $5/month Lite plan and the $99/month Factory plan?" font-family="Sora" font-weight=600 font-size=16 color="ink.primary" text-align="start"
+                    text (openFaq == 0 ? "−" : "+") font-family="Martian Mono" font-size=18 color="accent.primary"
+                if openFaq == 0
+                  column padding="0 20px 18px" gap=10
+                    text "Lite ($5/month) gives you the full create-disposabl-app compiler, Convex backend, and deployment pipeline across all 12 platforms for up to 5 active apps. Factory ($99/month) unlocks unlimited apps plus the always-on autonomous Factory agent that continuously monitors telemetry, fixes production bugs, patches security vulnerabilities, and ships UX improvements." font-size=14 line-height=1.6 color="ink.secondary"
+                    link href=path("pricing") color="accent.secondary" font-size=13 font-weight=600 text-decoration="none"
+                      text "Compare plans in detail →"
+
+              // FAQ 1
+              column class=SurfaceCard overflow="hidden"
+                button press=toggleFaq(1) padding="18px 20px" background-color="surface.raised" border-width=0 aria-expanded=(openFaq == 1) testId="faq-btn-1"
+                  row justify-content="space-between" align-items="center" gap=12
+                    text "How does the always-on Factory agent verify fixes before deploying them?" font-family="Sora" font-weight=600 font-size=16 color="ink.primary" text-align="start"
+                    text (openFaq == 1 ? "−" : "+") font-family="Martian Mono" font-size=18 color="accent.primary"
+                if openFaq == 1
+                  column padding="0 20px 18px" gap=10
+                    text "Every Factory run reproduces the triggering production exception, security advisory, or funnel drop-off inside an isolated checkout. It generates a focused patch, executes Contract regression tests and visual QA gates across desktop and mobile viewports, and only promotes the rollout once every check passes cleanly—with one-click rollback retained." font-size=14 line-height=1.6 color="ink.secondary"
+                    link href=path("studio") color="accent.secondary" font-size=13 font-weight=600 text-decoration="none"
+                      text "Watch Factory runs in Studio →"
+
+              // FAQ 2
+              column class=SurfaceCard overflow="hidden"
+                button press=toggleFaq(2) padding="18px 20px" background-color="surface.raised" border-width=0 aria-expanded=(openFaq == 2) testId="faq-btn-2"
+                  row justify-content="space-between" align-items="center" gap=12
+                    text "Which 12 platforms does Disposabl App Studio compile from one codebase?" font-family="Sora" font-weight=600 font-size=16 color="ink.primary" text-align="start"
+                    text (openFaq == 2 ? "−" : "+") font-family="Martian Mono" font-size=18 color="accent.primary"
+                if openFaq == 2
+                  column padding="0 20px 18px" gap=10
+                    text "From a single repository, Disposabl App Studio builds six client apps—Web, iOS (including iPhone Duo foldables), Android (Material 3 Expressive), macOS, Linux, and Windows—plus six developer and AI surfaces: REST API, MCP server, CLI binary, TypeScript SDK, Claude Code plugin, and Codex plugin." font-size=14 line-height=1.6 color="ink.secondary"
+                    link href=path("docs") color="accent.secondary" font-size=13 font-weight=600 text-decoration="none"
+                      text "Explore the 12-surface parity table →"
+
+              // FAQ 3
+              column class=SurfaceCard overflow="hidden"
+                button press=toggleFaq(3) padding="18px 20px" background-color="surface.raised" border-width=0 aria-expanded=(openFaq == 3) testId="faq-btn-3"
+                  row justify-content="space-between" align-items="center" gap=12
+                    text "Can I build 60fps games and AI agents alongside SaaS apps and marketing websites?" font-family="Sora" font-weight=600 font-size=16 color="ink.primary" text-align="start"
+                    text (openFaq == 3 ? "−" : "+") font-family="Martian Mono" font-size=18 color="accent.primary"
+                if openFaq == 3
+                  column padding="0 20px 18px" gap=10
+                    text "Yes. Exact renders static SEO HTML for marketing websites, native split-pane shells for B2B and mobile apps, scoped MCP tool servers with OAuth consent for AI agents, and hardware-accelerated full-bleed canvases for 2D games—all sharing one Convex backend and authentication layer." font-size=14 line-height=1.6 color="ink.secondary"
+
+              // FAQ 4
+              column class=SurfaceCard overflow="hidden"
+                button press=toggleFaq(4) padding="18px 20px" background-color="surface.raised" border-width=0 aria-expanded=(openFaq == 4) testId="faq-btn-4"
+                  row justify-content="space-between" align-items="center" gap=12
+                    text "How does Factory improve apps from user behavior without breaking my brand?" font-family="Sora" font-weight=600 font-size=16 color="ink.primary" text-align="start"
+                    text (openFaq == 4 ? "−" : "+") font-family="Martian Mono" font-size=18 color="accent.primary"
+                if openFaq == 4
+                  column padding="0 20px 18px" gap=10
+                    text "Factory reads aggregated interaction telemetry—such as mobile form abandonment or slow tab transitions—and proposes targeted layout or prefetch edits that strictly inherit your app.forma tokens, bundled typography, and Contract layout guards. Visual diffs and conversion deltas are logged in your Studio inspector." font-size=14 line-height=1.6 color="ink.secondary"
+
+              // FAQ 5
+              column class=SurfaceCard overflow="hidden"
+                button press=toggleFaq(5) padding="18px 20px" background-color="surface.raised" border-width=0 aria-expanded=(openFaq == 5) testId="faq-btn-5"
+                  row justify-content="space-between" align-items="center" gap=12
+                    text "Do I own my generated source code and Convex backend?" font-family="Sora" font-weight=600 font-size=16 color="ink.primary" text-align="start"
+                    text (openFaq == 5 ? "−" : "+") font-family="Martian Mono" font-size=18 color="accent.primary"
+                if openFaq == 5
+                  column padding="0 20px 18px" gap=10
+                    text "Every Disposabl App Studio project lives in your own GitHub repository and deploys to your connected Convex project. You can run bun run dev locally, inspect every generated plugin or SDK file, and push directly to main at any time with zero lock-in." font-size=14 line-height=1.6 color="ink.secondary"
+
+        // Final Atmospheric CTA Band (Depth Layer #3)
+        section aria-labelledby="cta-heading" position="relative" overflow="hidden" border-top="1px solid border.subtle" testId="cta-section"
+          view class=CtaAtmosphere aria-hidden="true"
+          view class=GridPaper aria-hidden="true"
+          column position="relative" max-width="63.75rem" margin-left="auto" margin-right="auto" padding=(narrow ? "64px 20px" : "96px 32px") align-items="center" text-align="center" gap=22
+            view width=96 class=ChamferBeam
+            h2 id="cta-heading" font-family="Sora" font-weight=800 font-size=(narrow ? 34 : 52) line-height=1.16 letter-spacing="-0.035em" color="ink.primary" margin=0
+              text "Build across 12 platforms. Let Factory guard production."
+            text "Launch your first website, app, agent, or game on Lite ($5/mo) or activate the always-on Factory agent ($99/mo) right inside the Studio workspace." font-size=(narrow ? 16 : 19) line-height=1.55 color="ink.secondary" max-width=680
+            row gap=14 flex-wrap="wrap" justify-content="center" padding-top=8
+              link href=path("studio") class=PrimaryButton text-decoration="none" testId="footer-cta-launch"
+                text t("studio.cta.launch")
+              link href=path("docs") class=SecondaryButton text-decoration="none" testId="footer-cta-docs"
+                text t("studio.cta.readDocs")
+
+      StudioFooter(narrow=narrow)

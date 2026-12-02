@@ -1,0 +1,28 @@
+forma brand
+
+theme
+  surface.ground = light-dark(#f5f6f9, #08080a)
+  surface.raised = light-dark(#ffffff, #111116)
+  surface.overlay = light-dark(#f5f6f9e0, #0d0d12dc)
+  surface.sunken = light-dark(#e9ecf2, #040406)
+  border.subtle = light-dark(#d8dde8, #20222b)
+  border.strong = light-dark(#b7c0d2, #323646)
+  ink.primary = light-dark(#0b0c10, #f4f5f8) pair=surface.ground
+  ink.secondary = light-dark(#495164, #9aa2b4) pair=surface.ground
+  accent.primary = light-dark(#b91c08, #ff4526)
+  accent.secondary = light-dark(#1d4ed8, #5c94ff)
+  accent.glow = #ff452640 scheme=fixed
+  accent.cool-glow = #5c94ff38 scheme=fixed
+  state.success = light-dark(#0a663d, #34d399)
+  state.warning = light-dark(#b45309, #fbbf24)
+  state.danger = light-dark(#c81e1e, #ff5a52)
+  state.info = light-dark(#1d5bbf, #60a5fa)
+  chart.series1 = #ff4526 scheme=fixed
+  chart.series2 = #5c94ff scheme=fixed
+  chart.series3 = #34d399 scheme=fixed
+  chart.series4 = #fbbf24 scheme=fixed
+  panel.dark = #0b0c10 scheme=fixed
+  ink.on-panel = #eef1f7 scheme=fixed
+  ink.on-accent = #ffffff scheme=fixed
+  shadow.ambient = light-dark(#0b0c1014, #00000080)
+  shadow.key = light-dark(#0b0c1024, #000000cc)
