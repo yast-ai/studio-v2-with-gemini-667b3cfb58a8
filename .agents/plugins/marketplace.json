@@ -1,0 +1,20 @@
+{
+  "name": "studio-v2-with-gemini",
+  "interface": {
+    "displayName": "Disposabl Studio (With Skills v2 - Gemini)"
+  },
+  "plugins": [
+    {
+      "name": "studio-v2-with-gemini",
+      "source": {
+        "source": "local",
+        "path": "./plugins/codex/studio-v2-with-gemini"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

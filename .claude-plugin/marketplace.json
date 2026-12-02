@@ -1,0 +1,32 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "studio-v2-with-gemini",
+  "owner": {
+    "name": "Disposabl Studio (With Skills v2 - Gemini)"
+  },
+  "metadata": {
+    "description": "Connect to Disposabl Studio (With Skills v2 - Gemini) via MCP and bundled skills.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "studio-v2-with-gemini",
+      "source": "./plugins/claude-code/studio-v2-with-gemini",
+      "description": "Connect to Disposabl Studio (With Skills v2 - Gemini) via MCP and bundled skills.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Disposabl Studio (With Skills v2 - Gemini)",
+        "url": "https://studio-v2-with-gemini.disposabl.xyz"
+      },
+      "homepage": "https://studio-v2-with-gemini.disposabl.xyz",
+      "repository": "https://github.com/yast-ai/studio-v2-with-gemini-667b3cfb58a8",
+      "license": "MIT",
+      "keywords": [
+        "studio-v2-with-gemini",
+        "mcp",
+        "disposabl"
+      ],
+      "category": "development"
+    }
+  ]
+}

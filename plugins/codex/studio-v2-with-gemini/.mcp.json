@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "studio-v2-with-gemini": {
+      "type": "http",
+      "url": "https://studio-v2-with-gemini.disposabl.xyz/mcp"
+    }
+  }
+}

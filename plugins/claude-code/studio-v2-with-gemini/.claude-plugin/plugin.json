@@ -1,0 +1,17 @@
+{
+  "name": "studio-v2-with-gemini",
+  "version": "0.1.0",
+  "description": "Connect to Disposabl Studio (With Skills v2 - Gemini) via MCP and bundled skills.",
+  "author": {
+    "name": "Disposabl Studio (With Skills v2 - Gemini)",
+    "url": "https://studio-v2-with-gemini.disposabl.xyz"
+  },
+  "homepage": "https://studio-v2-with-gemini.disposabl.xyz",
+  "repository": "https://github.com/yast-ai/studio-v2-with-gemini-667b3cfb58a8",
+  "license": "MIT",
+  "keywords": [
+    "studio-v2-with-gemini",
+    "mcp",
+    "disposabl"
+  ]
+}
